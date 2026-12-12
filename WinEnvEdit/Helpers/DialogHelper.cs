@@ -47,7 +47,7 @@ public static class DialogHelper {
     };
   }
 
-  public static StackPanel CreateDialogPanel(IEnumerable<FrameworkElement>? children = null) {
+  public static StackPanel CreateDialogPanel(FrameworkElement[]? children = null) {
     var panel = new StackPanel {
       Style = Application.Current.Resources["DialogContentPanel"] as Style,
       IsTabStop = true,
