@@ -5,8 +5,8 @@
 - **Confidence:** Medium-High
 - **Status:** filed as [microsoft/CsWinRT#2475](https://github.com/microsoft/CsWinRT/issues/2475) — **closed as
   expected.** Upstream added an analyzer that warns on these call sites in CsWinRT 2.3, and says the pattern will
-  actually work in CsWinRT 3.0. Windows App SDK 2.3.2 still resolves to CsWinRT 2.2 (`WinRT.Runtime.dll` 2.2.0), so we
-  get neither the warning nor the fix yet — **keep the workaround.**
+  actually work in CsWinRT 3.0, still in preview. The analyzer (CsWinRT1032) now reaches this build and flags every
+  collection expression passed as a WinRT interface type, so **keep the workaround** and pass a concrete type.
 
 ## Summary
 
