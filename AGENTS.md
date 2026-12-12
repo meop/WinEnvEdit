@@ -72,9 +72,11 @@ Solution: `WinEnvEdit.slnx`
 | ------------ | -------------- | ------------------------------------------------------------ |
 | **version**  | all pushes/PRs | Detects if `VERSION` has a new tag                           |
 | **validate** | all pushes/PRs | Checks formatting, version sync, builds, tests               |
-| **publish**  | main only      | Builds MSI for all platforms (if version changed)            |
-| **release**  | main only      | Creates GitHub release with MSIs, ZIPs, and signed checksums |
-| **package**  | main only      | Submits WinGet update PR via wingetcreate                    |
+| **publish**  | release        | Builds MSI for all platforms (if version changed)            |
+| **release**  | release        | Creates GitHub release with MSIs, ZIPs, and signed checksums |
+| **package**  | stable release | Submits WinGet update PR via wingetcreate                    |
+
+A release is a stable `VERSION` pushed to main, or a prerelease (`1.2.0-rc.1`) pushed to its `rc-<version>` branch.
 
 **Publishing:** after a stable release the pipeline calls `store.yaml` (Microsoft Store) and `distribution.yaml` (Scoop,
 Chocolatey). Both are gated by repository variables and environment secrets, and both can be dispatched manually against

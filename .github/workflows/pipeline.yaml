@@ -11,7 +11,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/rc-') }}
 
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
       changed: ${{ steps.check.outputs.changed }}
       new_version: ${{ steps.check.outputs.version }}
       prerelease: ${{ steps.check.outputs.prerelease }}
+      release: ${{ steps.check.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -46,6 +47,13 @@ jobs:
               echo "prerelease=true" >> "$GITHUB_OUTPUT"
             else
               echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            fi
+            # a prerelease publishes from its rc- branch, a release from main
+            if [[ "$GITHUB_EVENT_NAME" == push ]] && {
+              { [[ "$VERSION" == *-* ]] && [[ "$GITHUB_REF" == refs/heads/rc-* ]]; } ||
+              { [[ "$VERSION" != *-* ]] && [[ "$GITHUB_REF" == refs/heads/main ]]; }
+            }; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
             fi
           fi
 
@@ -100,7 +108,7 @@ jobs:
   publish:
     name: Publish
     needs: [version, markdown, validate, test-arm64]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true'
+    if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     strategy:
       matrix:
@@ -146,7 +154,7 @@ jobs:
   release:
     name: Release
     needs: [version, publish]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true'
+    if: needs.version.outputs.release == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -175,6 +183,7 @@ jobs:
         uses: mikepenz/release-changelog-builder-action@v6
         with:
           commitMode: true
+          ignorePreReleases: ${{ needs.version.outputs.prerelease == 'false' }}
           configuration: |
             {
               "commit_template": "- #{{SUMMARY}} ([#{{SHA}}](https://github.com/${{github.repository}}/commit/#{{SHA}}))"
@@ -202,7 +211,7 @@ jobs:
   package:
     name: Package
     needs: [version, release]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true' && needs.version.outputs.prerelease == 'false'
+    if: needs.version.outputs.release == 'true' && needs.version.outputs.prerelease == 'false'
     runs-on: windows-latest
     steps:
       - name: Submit WinGet update
@@ -220,7 +229,7 @@ jobs:
   distribution:
     name: Distribution packages
     needs: [version, release]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true' && needs.version.outputs.prerelease == 'false'
+    if: needs.version.outputs.release == 'true' && needs.version.outputs.prerelease == 'false'
     uses: ./.github/workflows/distribution.yaml
     with:
       version: ${{ needs.version.outputs.new_version }}
@@ -231,7 +240,7 @@ jobs:
   store:
     name: Microsoft Store
     needs: [version, release]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true' && needs.version.outputs.prerelease == 'false'
+    if: needs.version.outputs.release == 'true' && needs.version.outputs.prerelease == 'false'
     uses: ./.github/workflows/store.yaml
     with:
       version: ${{ needs.version.outputs.new_version }}
