@@ -22,7 +22,7 @@ the release and version flow. It links the topic docs: [docs/aot.md](docs/aot.md
 ./scripts/Prebuild.ps1
 dprint fmt   # markdown, settings in dprint.json; CI runs dprint check
 dotnet build WinEnvEdit.slnx -c Debug -p:Platform=<Platform>
-dotnet test WinEnvEdit.slnx -c Debug -p:Platform=<Platform>
+dotnet test --solution WinEnvEdit.slnx -c Debug -p:Platform=<Platform>
 WinEnvEdit/bin/<Platform>/Debug/net11.0-windows10.0.26100.0/WinEnvEdit.exe
 ```
 
