@@ -59,7 +59,7 @@ Across the other channels:
 ## Local build prerequisites
 
 Hosted runners supply all of this; a developer machine does not. Beyond the .NET SDK matching `global.json`-free
-`net10.0-windows10.0.26100.0` and PowerShell 7:
+`net11.0-windows10.0.26100.0` and PowerShell 7:
 
 | Need                                        | For                                                         | Source                                         |
 | ------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
