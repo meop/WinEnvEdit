@@ -49,14 +49,22 @@ jobs:
             fi
           fi
 
+  markdown:
+    name: Markdown
+    # dprint/check installs with unzip, which the Windows runners lack
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Markdown format check
+        uses: dprint/check@v2.6
+
   validate:
     name: Validate
     runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Markdown format check
-        uses: dprint/check@v2.6
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
@@ -91,7 +99,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [version, validate, test-arm64]
+    needs: [version, markdown, validate, test-arm64]
     if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true'
     runs-on: windows-latest
     strategy:
