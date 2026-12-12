@@ -35,14 +35,14 @@ All build/test commands require `-p:Platform=<Platform>`.
 dprint fmt   # markdown, settings in dprint.json; CI runs dprint check
 dotnet build WinEnvEdit.slnx -c Debug -p:Platform=<Platform>
 dotnet test WinEnvEdit.slnx -c Debug -p:Platform=<Platform>
-WinEnvEdit/bin/<Platform>/Debug/net10.0-windows10.0.26100.0/WinEnvEdit.exe
+WinEnvEdit/bin/<Platform>/Debug/net11.0-windows10.0.26100.0/WinEnvEdit.exe
 ```
 
 **Release** (self-contained):
 
 ```bash
 dotnet build WinEnvEdit.slnx -c Release -p:Platform=<Platform>
-WinEnvEdit/bin/<Platform>/Release/net10.0-windows10.0.26100.0/win-<Platform>/WinEnvEdit.exe
+WinEnvEdit/bin/<Platform>/Release/net11.0-windows10.0.26100.0/win-<Platform>/WinEnvEdit.exe
 ```
 
 **Scripts** (all in `scripts/`):

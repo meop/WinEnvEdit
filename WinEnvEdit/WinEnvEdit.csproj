@@ -8,7 +8,7 @@
     <Description>Modern Windows Environment Editor</Description>
     <ApplicationIcon>Assets\App.ico</ApplicationIcon>
     <ApplicationManifest>App.manifest</ApplicationManifest>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
     <Platforms>ARM64;x64</Platforms>

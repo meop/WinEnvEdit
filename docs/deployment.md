@@ -86,7 +86,7 @@ dotnet publish -c Release -p:Platform=x64
 
 | Property                                   | Value      | Reason                                                           |
 | ------------------------------------------ | ---------- | ---------------------------------------------------------------- |
-| `SelfContained`                            | `false`    | Framework-dependent — requires .NET 10 installed                 |
+| `SelfContained`                            | `false`    | Framework-dependent — requires .NET 11 installed                 |
 | `PublishTrimmed`                           | `false`    | Trimming fails with WinUI dependencies                           |
 | `WindowsPackageType`                       | `None`     | Unpackaged app (not MSIX)                                        |
 | `WindowsAppSDKSelfContained`               | `false`    | Requires the Windows App SDK 2.x runtime installed               |

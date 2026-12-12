@@ -1,6 +1,6 @@
 # WinEnvEdit
 
-Modern Windows 11 environment editor built with WinUI 3 and .NET 10.
+Modern Windows 11 environment editor built with WinUI 3 and .NET 11.
 
 ## Screenshots
 
