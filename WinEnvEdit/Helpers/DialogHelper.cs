@@ -3,18 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace WinEnvEdit.Helpers;
 
-/// <summary>
-/// Helper methods for creating consistent dialog UI elements
-/// </summary>
 public static class DialogHelper {
-  /// <summary>
-  /// Creates a grid with a label in column 0 and a control in column 1
-  /// </summary>
-  /// <param name="labelText">The label text</param>
-  /// <param name="control">The control to place in column 1</param>
-  /// <param name="labelWidth">Width of the label column (default 100)</param>
-  /// <param name="labelAlignment">Vertical alignment of the label (default Center)</param>
-  /// <returns>A configured Grid with two columns</returns>
   public static Grid CreateLabelValueGrid(string labelText, FrameworkElement control, int labelWidth = 100, VerticalAlignment labelAlignment = VerticalAlignment.Center) {
     var label = CreateDialogLabel(labelText, labelAlignment);
     Grid.SetColumn(label, 0);
@@ -32,12 +21,6 @@ public static class DialogHelper {
     };
   }
 
-  /// <summary>
-  /// Creates a TextBlock styled as a dialog label
-  /// </summary>
-  /// <param name="text">The label text</param>
-  /// <param name="alignment">Vertical alignment (default Center)</param>
-  /// <returns>A configured TextBlock</returns>
   public static TextBlock CreateDialogLabel(string text, VerticalAlignment alignment = VerticalAlignment.Center) {
     return new TextBlock {
       Text = text,
@@ -46,12 +29,6 @@ public static class DialogHelper {
     };
   }
 
-  /// <summary>
-  /// Creates a TextBox styled for use in dialogs
-  /// </summary>
-  /// <param name="initialText">Initial text value (default empty)</param>
-  /// <param name="acceptsReturn">Whether the TextBox accepts return key (default false)</param>
-  /// <returns>A configured TextBox</returns>
   public static TextBox CreateDialogTextBox(string initialText = "", bool acceptsReturn = false) {
     return new TextBox {
       Text = initialText,
@@ -61,13 +38,6 @@ public static class DialogHelper {
     };
   }
 
-  /// <summary>
-  /// Creates a TextBlock styled for displaying values in dialogs
-  /// </summary>
-  /// <param name="text">The text to display</param>
-  /// <param name="alignment">Vertical alignment (default Center)</param>
-  /// <param name="isSelectable">Whether text can be selected (default true)</param>
-  /// <returns>A configured TextBlock</returns>
   public static TextBlock CreateDialogValue(string text, VerticalAlignment alignment = VerticalAlignment.Center, bool isSelectable = true) {
     return new TextBlock {
       Text = text,
@@ -77,9 +47,6 @@ public static class DialogHelper {
     };
   }
 
-  /// <summary>
-  /// Creates a StackPanel configured with standard dialog content styling.
-  /// </summary>
   public static StackPanel CreateDialogPanel(IEnumerable<FrameworkElement>? children = null) {
     var panel = new StackPanel {
       Style = Application.Current.Resources["DialogContentPanel"] as Style,
@@ -95,9 +62,6 @@ public static class DialogHelper {
     return panel;
   }
 
-  /// <summary>
-  /// Creates a ContentDialog with standard application styling and title centering.
-  /// </summary>
   public static ContentDialog CreateStandardDialog(XamlRoot xamlRoot, string title, object content, string primaryButtonText = "", string closeButtonText = "Cancel") {
     return new ContentDialog {
       Title = title,

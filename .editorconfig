@@ -1,6 +1,3 @@
-# EditorConfig is awesome: https://EditorConfig.org
-
-# top-most EditorConfig file
 root = true
 
 # All files
@@ -37,7 +34,7 @@ dotnet_naming_symbols.interface.applicable_accessibilities = *
 dotnet_naming_style.begins_with_i.required_prefix = I
 dotnet_naming_style.begins_with_i.capitalization = pascal_case
 
-# Private fields - use modern camelCase convention (no underscore prefix)
+# Private fields: off, no underscore prefix
 dotnet_naming_rule.private_field_should_be_begins_with_underscore.severity = none
 dotnet_naming_rule.private_field_should_be_begins_with_underscore.symbols = private_field
 dotnet_naming_rule.private_field_should_be_begins_with_underscore.style = begins_with_underscore
@@ -46,7 +43,7 @@ dotnet_naming_symbols.private_field.applicable_accessibilities = private
 dotnet_naming_style.begins_with_underscore.required_prefix = _
 dotnet_naming_style.begins_with_underscore.capitalization = camel_case
 
-# Async methods should end with Async
+# Async suffix: off, no suffix
 dotnet_naming_rule.async_method_should_be_ends_with_async.severity = none
 dotnet_naming_rule.async_method_should_be_ends_with_async.symbols = async_method
 dotnet_naming_rule.async_method_should_be_ends_with_async.style = ends_with_async

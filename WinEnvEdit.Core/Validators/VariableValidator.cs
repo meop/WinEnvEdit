@@ -19,7 +19,7 @@ public static class VariableValidator {
     (data => !data!.Contains('\0'), "cannot contain null characters"),
   ];
 
-  /// <summary>Returns true if the value looks like a path worth existence-checking (see VariableValidatorTests).</summary>
+  /// <summary>Returns true if the value looks like a path worth existence-checking.</summary>
   public static bool LooksLikePath(string value) {
     if (string.IsNullOrWhiteSpace(value)) {
       return false;
@@ -27,12 +27,12 @@ public static class VariableValidator {
 
     var trimmed = value.Trim();
 
-    // Drive-letter path in backslash form: letter + ':' + '\'
+    // C:\...
     if (trimmed.Length >= 3 && char.IsAsciiLetter(trimmed[0]) && trimmed[1] == ':' && trimmed[2] == '\\') {
       return true;
     }
 
-    // Environment variable macro: %VAR%
+    // %VAR%...
     if (trimmed.Length >= 3 && trimmed[0] == '%') {
       for (var i = 1; i < trimmed.Length; i++) {
         if (trimmed[i] == '%') {
@@ -47,15 +47,12 @@ public static class VariableValidator {
     return false;
   }
 
-  /// <summary>
-  /// Returns true if the path exists on disk (after expanding environment variables).
-  /// </summary>
+  /// <summary>Expands environment variables, then checks the path exists.</summary>
   public static bool IsValidPath(string path) {
     if (string.IsNullOrWhiteSpace(path)) {
       return false;
     }
     try {
-      // Environment variables in path (e.g. %SystemRoot%) need expansion to check existence
       var expanded = Environment.ExpandEnvironmentVariables(path);
       return Directory.Exists(expanded) || File.Exists(expanded);
     }

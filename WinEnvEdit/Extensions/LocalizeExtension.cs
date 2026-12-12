@@ -4,8 +4,6 @@ using WinEnvEdit.Helpers;
 
 namespace WinEnvEdit.Extensions;
 
-// XAML-side counterpart to Localize.Get: {markup:Localize Key=SomeKey} resolves a resw string at parse time.
-// Mirrors GlyphExtension, which is the AOT-proven markup-extension pattern in this app.
 [MarkupExtensionReturnType(ReturnType = typeof(string))]
 public partial class LocalizeExtension : MarkupExtension {
   public string Key { get; set; } = string.Empty;

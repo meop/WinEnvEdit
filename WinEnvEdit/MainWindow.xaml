@@ -256,7 +256,7 @@
       </Border>
     </Grid>
 
-    <!--  Input block while a save is in flight (no message; the save was already confirmed).  -->
+    <!--  Blocks input while a save is in flight.  -->
     <Border Grid.Row="0"
             Grid.RowSpan="2"
             Background="{ThemeResource SmokeFillColorDefaultBrush}"

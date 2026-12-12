@@ -54,12 +54,12 @@ public class UndoRedoServiceTests {
     };
 
     service.Reset(initial);
-    service.PushState(variables); // Current: TEST, Undo: [initial]
-
-    // Act - push identical state again
     service.PushState(variables);
 
-    // Assert - only one undo entry, not two
+    // Act
+    service.PushState(variables);
+
+    // Assert
     var restored = service.Undo();
     restored.Should().HaveCount(0, "single undo returns initial empty state");
     service.CanUndo.Should().BeFalse("duplicate push was skipped");
@@ -79,12 +79,12 @@ public class UndoRedoServiceTests {
     };
 
     service.Reset(initial);
-    service.PushState(variables1); // Current: TEST1, Undo: [INIT]
-    service.Undo(); // Current: INIT, Redo: [TEST1]
+    service.PushState(variables1);
+    service.Undo();
     service.CanRedo.Should().BeTrue();
 
     // Act
-    service.PushState(variables2); // Current: TEST2, Undo: [INIT], Redo: Cleared
+    service.PushState(variables2);
 
     // Assert
     service.CanRedo.Should().BeFalse("new state clears redo stack");
@@ -143,10 +143,10 @@ public class UndoRedoServiceTests {
 
     service.Reset(initial);
     service.PushState(modified);
-    service.Undo(); // Back to Initial
+    service.Undo();
 
     // Act
-    var restored = service.Redo(); // Forward to Modified
+    var restored = service.Redo();
 
     // Assert
     restored.Should().NotBeNull();
@@ -161,7 +161,7 @@ public class UndoRedoServiceTests {
     var initial = new List<EnvironmentVariableModel>();
     service.Reset(initial);
 
-    // Act - Push 60 states
+    // Act
     for (var i = 0; i < 60; i++) {
       var variables = new[] {
         EnvironmentVariableBuilder.Default().WithName($"TEST{i}").Build(),
@@ -169,7 +169,7 @@ public class UndoRedoServiceTests {
       service.PushState(variables);
     }
 
-    // Assert - Should only keep last 50
+    // Assert
     var count = 0;
     while (service.CanUndo) {
       service.Undo();
@@ -191,19 +191,11 @@ public class UndoRedoServiceTests {
 
     service.Reset(initial);
 
-    // Modify original object passed to Reset (simulate external modification without PushState)
-    // NOTE: In real usage, we should push state before modifying, or the service holds a copy.
-    // service.Reset() makes a deep copy, so modifying 'initial' array objects shouldn't affect service state.
     initial[0].Data = "ExternalChange";
 
     // Act
-    service.PushState(initial); // Push "ExternalChange" state? 
-                                // Wait, if Reset made a copy, changing initial[0] doesn't change service internal state.
-                                // But PushState takes the modified object.
-
-    // Let's test that Undo returns the COPY of what was pushed/reset, not reference.
-
-    var restored = service.Undo(); // Should return the state from Reset (Initial)
+    service.PushState(initial);
+    var restored = service.Undo();
 
     // Assert
     restored.Should().NotBeNull();
@@ -225,7 +217,7 @@ public class UndoRedoServiceTests {
         .Build(),
     };
 
-    var modified = new List<EnvironmentVariableModel>(); // Empty state
+    var modified = new List<EnvironmentVariableModel>();
 
     service.Reset(initial);
     service.PushState(modified);
@@ -253,14 +245,14 @@ public class UndoRedoServiceTests {
 
   [Fact]
   public void PushState_ConsecutiveSameVariableEdits_CoalesceIntoOneUndoStep() {
-    // Arrange - simulate per-keystroke edits to one variable ("a" -> "ab" -> "abc")
+    // Arrange
     service.Reset(TestVar("a"));
 
     // Act
     service.PushState(TestVar("ab"));
     service.PushState(TestVar("abc"));
 
-    // Assert - a single undo reverts the whole edit back to the pre-edit value
+    // Assert
     var restored = service.Undo();
     restored!.Single().Data.Should().Be("a", "the keystroke run collapses to one undo step");
     service.CanUndo.Should().BeFalse("only one coalesced step existed");
@@ -277,7 +269,7 @@ public class UndoRedoServiceTests {
     // Act
     var redone = service.Redo();
 
-    // Assert - redo restores the final value of the run, not an intermediate keystroke
+    // Assert
     redone!.Single().Data.Should().Be("abc");
     service.CanRedo.Should().BeFalse();
   }
@@ -287,7 +279,7 @@ public class UndoRedoServiceTests {
     // Arrange
     service.Reset(TestVar("a"));
 
-    // Act - type then delete back to the original within one run
+    // Act
     service.PushState(TestVar("ab"));
     service.PushState(TestVar("a"));
 
@@ -301,7 +293,7 @@ public class UndoRedoServiceTests {
     var var1 = new[] { EnvironmentVariableBuilder.Default().WithName("VAR1").WithData("x").Build() };
     service.Reset(var1);
 
-    // Act - edit VAR1, then add VAR2 (a different variable)
+    // Act
     service.PushState([
       EnvironmentVariableBuilder.Default().WithName("VAR1").WithData("xy").Build(),
     ]);
@@ -310,7 +302,7 @@ public class UndoRedoServiceTests {
       EnvironmentVariableBuilder.Default().WithName("VAR2").WithData("z").Build(),
     ]);
 
-    // Assert - two distinct undo steps
+    // Assert
     service.Undo();
     service.CanUndo.Should().BeTrue("edits to different variables are separate undo steps");
   }
@@ -321,11 +313,11 @@ public class UndoRedoServiceTests {
     service.Reset(TestVar("a"));
     service.PushState(TestVar("ab"));
 
-    // Act - a checkpoint (e.g. save) closes the run before the next edit
+    // Act
     service.BreakCoalescing();
     service.PushState(TestVar("abc"));
 
-    // Assert - two undo steps survive
+    // Assert
     var first = service.Undo();
     first!.Single().Data.Should().Be("ab", "post-checkpoint edit is its own step");
     service.CanUndo.Should().BeTrue();
@@ -336,9 +328,9 @@ public class UndoRedoServiceTests {
     // Arrange
     service.Reset(TestVar("a"));
     service.PushState(TestVar("ab"));
-    service.Undo(); // back to "a"
+    service.Undo();
 
-    // Act - editing again should not merge into the undone step
+    // Act
     service.PushState(TestVar("ax"));
 
     // Assert
@@ -550,12 +542,11 @@ public class UndoRedoServiceTests {
 
   [Fact]
   public void ApplyDelta_MultipleChanges_ProcessesAll() {
-    // Arrange - Start with one variable
+    // Arrange
     var state = new List<EnvironmentVariableModel> {
       EnvironmentVariableBuilder.Default().WithName("VAR1").WithData("old").Build(),
     };
 
-    // Create delta with THREE changes
     var delta = new StateDelta([
       new VariableAdded(VariableScope.User, "VAR2", "value2", RegistryValueKind.String, false, false, false),
       new VariableAdded(VariableScope.User, "VAR3", "value3", RegistryValueKind.String, false, false, false),
@@ -565,7 +556,7 @@ public class UndoRedoServiceTests {
     // Act
     var result = UndoRedoService.ApplyDelta(state, delta);
 
-    // Assert - All THREE changes should be applied
+    // Assert
     result.Should().HaveCount(3, "all three changes should be processed");
     result.Should().Contain(v => v.Name == "VAR1" && v.Data == "new", "VAR1 should be modified");
     result.Should().Contain(v => v.Name == "VAR2" && v.Data == "value2", "VAR2 should be added");
@@ -581,39 +572,38 @@ public class UndoRedoServiceTests {
     var stateB = new[] {
       EnvironmentVariableBuilder.Default().WithName("TEST").WithData("B").Build(),
     };
-    // Note: stateA is also the third state
 
     service.Reset(stateA);
-    service.PushState(stateB); // A -> B
-    service.BreakCoalescing(); // distinct committed edits (e.g. focus moved away) — keep two undo steps
-    service.PushState(stateA); // B -> A
+    service.PushState(stateB);
+    service.BreakCoalescing();
+    service.PushState(stateA);
 
-    // Assert initial state
+    // Assert
     service.CanUndo.Should().BeTrue();
     service.CanRedo.Should().BeFalse();
 
-    // Act - Undo 1 (Back to B)
+    // Act
     var undo1 = service.Undo();
     undo1.Should().NotBeNull();
     undo1!.First(v => v.Name == "TEST").Data.Should().Be("B");
     service.CanUndo.Should().BeTrue();
     service.CanRedo.Should().BeTrue();
 
-    // Act - Undo 2 (Back to A)
+    // Act
     var undo2 = service.Undo();
     undo2.Should().NotBeNull();
     undo2!.First(v => v.Name == "TEST").Data.Should().Be("A");
     service.CanUndo.Should().BeFalse();
     service.CanRedo.Should().BeTrue();
 
-    // Act - Redo 1 (Forward to B)
+    // Act
     var redo1 = service.Redo();
     redo1.Should().NotBeNull();
     redo1!.First(v => v.Name == "TEST").Data.Should().Be("B");
     service.CanUndo.Should().BeTrue();
     service.CanRedo.Should().BeTrue();
 
-    // Act - Redo 2 (Forward to A)
+    // Act
     var redo2 = service.Redo();
     redo2.Should().NotBeNull();
     redo2!.First(v => v.Name == "TEST").Data.Should().Be("A");

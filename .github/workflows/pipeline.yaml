@@ -42,7 +42,6 @@ jobs:
             echo "Tag v$VERSION does not exist. Triggering release pipeline."
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-            # A semver prerelease suffix (e.g. 1.1.0-rc.1) marks the GitHub release prerelease.
             if [[ "$VERSION" == *-* ]]; then
               echo "prerelease=true" >> "$GITHUB_OUTPUT"
             else
@@ -76,8 +75,6 @@ jobs:
         run: dotnet test WinEnvEdit.Tests/WinEnvEdit.Tests.csproj -c Debug
           -p:Platform=x64 --verbosity normal
 
-  # The tests again on Windows ARM64, the other platform WinEnvEdit ships for;
-  # x64 runs them in Validate.
   test-arm64:
     name: Test ARM64
     runs-on: windows-11-arm
@@ -130,7 +127,7 @@ jobs:
           $publishDir = "WinEnvEdit/bin/$platform/Release/net10.0-windows10.0.26100.0/$runtime/publish"
           New-Item -ItemType Directory -Force -Path staging | Out-Null
           Copy-Item "WinEnvEdit.Installer/bin/$platform/Release/WinEnvEdit-$platform.msi" "staging/WinEnvEdit-$architecture.msi"
-          # Zip the whole self-contained publish folder (the exe needs its sibling files).
+          # The exe needs its sibling files.
           Compress-Archive -Path "$publishDir/*" -DestinationPath "staging/WinEnvEdit-$architecture.zip" -Force
       - name: Upload Artifact
         uses: actions/upload-artifact@v7

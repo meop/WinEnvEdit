@@ -10,7 +10,7 @@ namespace WinEnvEdit;
 public static class Program {
   [STAThread]
   private static int Main(string[] args) {
-    // Headless mode: an elevated relaunch applies system variables and exits without starting the UI.
+    // Elevated relaunch: apply system variables without starting the UI.
     if (args.Length >= 2 && args[0] == EnvironmentService.ElevatedApplyArg) {
       return EnvironmentService.ApplySystemVariablesFromFile(args[1]);
     }

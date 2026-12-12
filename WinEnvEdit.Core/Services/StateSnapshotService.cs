@@ -5,9 +5,6 @@ using WinEnvEdit.Core.Types;
 
 namespace WinEnvEdit.Core.Services;
 
-/// <summary>
-/// Tracks dirty state by comparing current variables against a captured snapshot.
-/// </summary>
 public class StateSnapshotService : IStateSnapshotService {
   internal readonly record struct EnvVarSnapshot(string Name, string Data, RegistryValueKind Type, VariableScope Scope);
   internal readonly record struct SnapshotKey(VariableScope Scope, string Name);
@@ -62,7 +59,7 @@ public class StateSnapshotService : IStateSnapshotService {
       }
     }
 
-    // Saved variables no longer present are pending deletes; rebuild a removal model from the snapshot.
+    // Saved variables no longer present are pending deletes.
     foreach (var (key, snapshotValue) in snapshot) {
       if (!presentKeys.Contains(key)) {
         changed.Add(new EnvironmentVariableModel {

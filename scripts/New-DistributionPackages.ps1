@@ -149,7 +149,7 @@ Install-ChocolateyPackage -PackageName $env:ChocolateyPackageName -FileType 'msi
 
 $appDir = Join-Path $toolsDir 'app'
 Install-ChocolateyZipPackage -PackageName $env:ChocolateyPackageName -Url $url -UnzipLocation $appDir -Checksum $checksum -ChecksumType 'sha256'
-# Mark the application shim as graphical; package removal removes this portable installation.
+# A graphical shim.
 New-Item -ItemType File -Path (Join-Path $appDir '@EXE@.gui') -Force | Out-Null
 '@
   $installScript = $installScript.Replace('@EXE@', $config.executable)

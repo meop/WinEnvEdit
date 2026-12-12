@@ -2,9 +2,7 @@ using Tomlyn.Serialization;
 
 namespace WinEnvEdit.Core.Services;
 
-// Source-generated, AOT-safe (de)serialization for the export DTO. A List<EnvironmentExportEntry> at the
-// document root serializes as the [[System]]/[[User]] array-of-tables layout (TableArrayStyle defaults to
-// Headers).
+// Source-generated so it is AOT-safe.
 [TomlSerializable(typeof(EnvironmentExport))]
 internal partial class TomlExportContext : TomlSerializerContext {
 }

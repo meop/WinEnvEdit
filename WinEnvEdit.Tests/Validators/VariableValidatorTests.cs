@@ -128,7 +128,7 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateName_ExceedsMaxLength_ReturnsError() {
-    // Arrange - create name with 256 characters (exceeds 255 limit)
+    // Arrange
     var longName = new string('A', 256);
 
     // Act
@@ -141,7 +141,7 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateName_AtMaxLength_ReturnsSuccess() {
-    // Arrange - create name with exactly 255 characters
+    // Arrange
     var maxLengthName = new string('A', 255);
 
     // Act
@@ -164,7 +164,6 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateName_WithParentheses_ReturnsSuccess() {
-    // Windows permits parentheses in names (e.g. "ProgramFiles(x86)")
     var result = VariableValidator.ValidateName("ProgramFiles(x86)");
 
     result.IsValid.Should().BeTrue();
@@ -198,7 +197,7 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateData_ExceedsMaxLength_ReturnsError() {
-    // Arrange - create value with 32768 characters (exceeds 32767 limit)
+    // Arrange
     var longValue = new string('A', 32768);
 
     // Act
@@ -211,7 +210,7 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateData_AtMaxLength_ReturnsSuccess() {
-    // Arrange - create value with exactly 32767 characters
+    // Arrange
     var maxLengthValue = new string('A', 32767);
 
     // Act
@@ -224,7 +223,6 @@ public class VariableValidatorTests {
 
   [Fact]
   public void ValidateData_Empty_ReturnsSuccess() {
-    // Empty values are valid (e.g. clearing a variable's data)
     var result = VariableValidator.ValidateData(string.Empty);
 
     result.IsValid.Should().BeTrue();

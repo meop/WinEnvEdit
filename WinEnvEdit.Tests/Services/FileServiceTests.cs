@@ -138,7 +138,6 @@ public class FileServiceTests {
     var content = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
     var lines = content.Split('\n');
 
-    // Verify empty lines exist before array table definitions (except first)
     for (var i = 1; i < lines.Length; i++) {
       if (lines[i].StartsWith("[[")) {
         lines[i - 1].Should().BeEmpty("Array table should have empty line before it (except first)");
@@ -447,13 +446,13 @@ data = ""valid_value""
 
   [Fact]
   public void FormatTomlOutput_CollapsesExistingBlankLineBeforeArrayTable() {
-    // Arrange - the serializer already emits a blank line before each [[..]]; the formatter must not double it
+    // Arrange - the serializer already emits a blank line before each [[..]]
     var input = "[[System]]\nname = \"v1\"\n\n[[System]]\nname = \"v2\"";
 
     // Act
     var result = FileService.FormatTomlOutput(input);
 
-    // Assert - exactly one blank line, never two
+    // Assert
     result.Should().Contain("\n\n[[System]]");
     result.Should().NotContain("\n\n\n");
   }

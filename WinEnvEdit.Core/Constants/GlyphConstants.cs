@@ -1,9 +1,6 @@
 namespace WinEnvEdit.Core.Constants;
 
-/// <summary>
-/// Segoe Fluent Icons glyphs used throughout the application.
-/// Font: Segoe Fluent Icons
-/// </summary>
+/// <summary>Segoe Fluent Icons glyphs.</summary>
 public static class Glyph {
   public const string Refresh = "\uE72C";
   public const string Save = "\uE74E";

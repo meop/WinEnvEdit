@@ -46,7 +46,6 @@ public class DialogService(Window window) : IDialogService {
     var savePicker = new FileSavePicker(window.AppWindow.Id) {
       SuggestedStartLocation = PickerLocationId.DocumentsLibrary
     };
-    // Explicit List<string>, not [extension] — see the method-level IDE0028 suppression (WinRT picker + AOT).
     savePicker.FileTypeChoices.Add(description, new List<string> { extension });
     savePicker.SuggestedFileName = suggestedFileName;
 

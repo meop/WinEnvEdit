@@ -39,21 +39,18 @@ public sealed partial class MainWindow : Window {
     ViewModel = new MainWindowViewModel(environmentService, this, fileService, stateSnapshotService, undoRedoService, clipboardService, dialogService);
     InitializeComponent();
 
-    // Set minimum window size at Win32 level to prevent flickering
+    // Minimum size is enforced at the Win32 level to prevent flicker.
     hwnd = WindowNative.GetWindowHandle(this);
     wndProcDelegate = WndProc;
     SetWindowSubclass(hwnd, wndProcDelegate, 0, IntPtr.Zero);
 
-    // Set window icon
     SetWindowIcon();
 
-    // Flat title bar to match the solid window background (no caption backdrop tint).
     ApplyFlatTitleBar();
     if (Content is FrameworkElement root) {
       root.ActualThemeChanged += (_, _) => ApplyFlatTitleBar();
     }
 
-    // Keep Paste availability in sync with the clipboard.
     Clipboard.ContentChanged += (_, _) => UpdateClipboardText();
     Activated += (_, _) => UpdateClipboardText();
     UpdateClipboardText();
@@ -94,7 +91,6 @@ public sealed partial class MainWindow : Window {
     var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
     var appWindow = AppWindow.GetFromWindowId(windowId);
 
-    // Try multiple possible locations for the icon
     var possiblePaths = new[] {
       Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico"),
       Path.Combine(AppContext.BaseDirectory, "app.ico")
@@ -110,7 +106,6 @@ public sealed partial class MainWindow : Window {
 
   [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "WinUI event handler wired from XAML; the (object sender, ... e) signature is fixed even when a parameter is unused.")]
   private void SearchButton_Click(object sender, RoutedEventArgs e) {
-    // Toggle visibility if search box is already visible and empty
     if (ViewModel.IsSearchVisible && string.IsNullOrEmpty(ViewModel.SearchText)) {
       ViewModel.IsSearchVisible = false;
     }
@@ -120,8 +115,6 @@ public sealed partial class MainWindow : Window {
     }
   }
 
-  // Only hide on blur when search text is empty — keeps the filter visible
-  // while an active search is in place.
   [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "WinUI event handler wired from XAML; the (object sender, ... e) signature is fixed even when a parameter is unused.")]
   private void SearchBox_LostFocus(object sender, RoutedEventArgs e) {
     if (string.IsNullOrEmpty(ViewModel.SearchText)) {
@@ -131,8 +124,7 @@ public sealed partial class MainWindow : Window {
 
   [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "WinUI event handler wired from XAML; the (UIElement sender, ... args) signature is fixed even when 'sender' is unused.")]
   private void ListView_LosingFocus(UIElement sender, LosingFocusEventArgs args) {
-    // Leaving a text field commits that edit: the next edit — even to another path row of the same variable —
-    // starts its own undo step instead of coalescing into this one.
+    // Leaving a text field commits that edit, even between path rows of one variable.
     if (args.OldFocusedElement is TextBox) {
       ViewModel.BreakUndoCoalescing();
     }
@@ -140,7 +132,6 @@ public sealed partial class MainWindow : Window {
 
   private void ListView_DragItemsStarting(object sender, DragItemsStartingEventArgs e) {
     if (e.Items.FirstOrDefault() is VariableViewModel variable) {
-      // Don't allow dragging volatile variables between lists
       if (variable.Model.IsVolatile) {
         e.Cancel = true;
         return;
@@ -152,8 +143,7 @@ public sealed partial class MainWindow : Window {
   }
 
   private void ListView_DragEnter(object sender, DragEventArgs e) {
-    // When a cross-list drag enters, disable AllowDrop on all nested path ListViews
-    // to prevent the visual "spreading apart" effect
+    // Nested path lists that allow drop spread apart under a cross-list drag.
     if (e.DataView.Properties.TryGetValue("SourceListView", out var sourceObj) &&
         sourceObj is ListView sourceList &&
         !ReferenceEquals(sourceList, sender) &&
@@ -163,14 +153,12 @@ public sealed partial class MainWindow : Window {
   }
 
   private void ListView_DragLeave(object sender, DragEventArgs e) {
-    // Re-enable AllowDrop on nested path ListViews when cross-list drag leaves
     if (e.DataView.Properties.ContainsKey("SourceListView") && sender is ListView targetList) {
       SetNestedListViewsAllowDrop(targetList, true);
     }
   }
 
   private void ListView_DragOver(object sender, DragEventArgs e) {
-    // Only allow drop if dragging from a different list and not volatile
     if (e.DataView.Properties.TryGetValue("SourceListView", out var sourceObj) &&
         sourceObj is ListView sourceList &&
         !ReferenceEquals(sourceList, sender) &&
@@ -178,20 +166,18 @@ public sealed partial class MainWindow : Window {
         varObj is VariableViewModel variable &&
         !variable.Model.IsVolatile) {
 
-      // Prevent dropping deleted variables
       if (variable.Model.IsRemoved) {
         e.AcceptedOperation = DataPackageOperation.None;
         return;
       }
 
-      // Can't overwrite a same-named volatile (read-only) variable on the target.
+      // Volatile variables are read-only.
       var target = ReferenceEquals(sender, SystemListView) ? ViewModel.SystemVariables : ViewModel.UserVariables;
       if (target.Variables.Any(v => v.Model.IsVolatile && string.Equals(v.Name, variable.Name, StringComparison.OrdinalIgnoreCase))) {
         e.AcceptedOperation = DataPackageOperation.None;
         return;
       }
 
-      // A same-named non-volatile variable on the target is overwritten on drop.
       e.AcceptedOperation = DataPackageOperation.Move;
       e.DragUIOverride.Caption = ReferenceEquals(sender, SystemListView) ? "Move to System" : "Move to User";
     }
@@ -208,9 +194,8 @@ public sealed partial class MainWindow : Window {
         varObj is VariableViewModel variable &&
         e.DataView.Properties.TryGetValue("SourceListView", out var sourceObj) &&
         ReferenceEquals(sourceObj, UserListView)) {
-      // Remove-from-source + add-to-target is one logical move → one undo step.
       ViewModel.RunBatch(() => TransferVariable(variable, ViewModel.UserVariables, ViewModel.SystemVariables));
-      // Re-render after the drop settles so the moved item shows in sorted position, not where it landed.
+      // After the drop settles, so the item shows in sorted position, not where it landed.
       DispatcherQueue.TryEnqueue(ViewModel.SystemVariables.ResyncFilteredVariables);
     }
   }
@@ -233,20 +218,18 @@ public sealed partial class MainWindow : Window {
       return;
     }
 
-    // Can't overwrite a same-named volatile (read-only) variable on the target.
     var targetExisting = target.Variables.FirstOrDefault(v =>
       string.Equals(v.Name, variable.Name, StringComparison.OrdinalIgnoreCase));
     if (targetExisting?.Model.IsVolatile == true) {
       return;
     }
 
-    // AddVariable overwrites an active target (data) or restores a deleted original in place, so a move and a
-    // move-back return to the clean snapshot; RemoveVariable cleans up the source.
+    // AddVariable restores a deleted original in place, so a move and a move-back are clean.
     source.RemoveVariable(variable);
     target.AddVariable(variable.Name, variable.Data, variable.Model.Type);
   }
 
-  // Clicks through a tagged card show the per-variable menu; clicks in the gap fall through to the panel flyout.
+  // Clicks in the gap between cards fall through to the panel flyout.
   private void ListView_ContextRequested(UIElement sender, ContextRequestedEventArgs e) {
     var vm = FindVariable(e.OriginalSource as DependencyObject);
     if (vm is null) {

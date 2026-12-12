@@ -6,11 +6,7 @@
                     xmlns:res="using:WinEnvEdit.Resources"
                     xmlns:vm="using:WinEnvEdit.ViewModels">
 
-  <!--
-    Single item template. A persistent header (name + buttons) sits above a value area whose three layouts
-    are selected by Visibility gates. Keeping the header outside those gates means a type toggle only
-    re-realizes the value area below — the name label stays put instead of flashing with the path-row list.
-  -->
+  <!--  The header sits outside the Visibility gates so a type toggle does not make it flash.  -->
   <DataTemplate x:Key="VariableTemplate" x:DataType="vm:VariableViewModel">
     <Border Style="{StaticResource VariableCardBorder}" Tag="VariableCard">
       <Grid>
@@ -19,7 +15,6 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  Persistent header: name, expand (path-list only), remove (unless locked).  -->
         <Grid Grid.Row="0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -48,14 +43,9 @@
           </Button>
         </Grid>
 
-        <!--  Value area: the three layouts overlap in this cell and swap by Visibility.  -->
         <Grid Grid.Row="1">
 
-          <!--
-            Read-only value (locked / volatile variables).
-            TextCommandBarFlyout on all TextBoxes: native cut/copy/paste/select-all that preserves focus and
-            selection. A custom MenuFlyout breaks both. See docs/xaml.md → TextBox Context Menu.
-          -->
+          <!--  TextCommandBarFlyout keeps focus and selection; a custom MenuFlyout breaks both.  -->
           <TextBox Style="{StaticResource VariableTextBoxStyle}"
                    Visibility="{Binding ShowReadOnly, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"
                    BorderBrush="{Binding HasInvalidPath, Converter={StaticResource BoolToBorderBrushConverter}, Mode=OneWay}"
@@ -66,7 +56,6 @@
             </TextBox.ContextFlyout>
           </TextBox>
 
-          <!--  Editable value (normal String variables)  -->
           <Grid Visibility="{Binding ShowEditable, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
@@ -88,7 +77,6 @@
                        Text="{Binding DataErrorMessage, Mode=OneWay}" />
           </Grid>
 
-          <!--  Path-list value (ExpandString variables, expandable to per-path rows)  -->
           <Grid Visibility="{Binding ShowPathList, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
 
             <TextBox Style="{StaticResource VariableTextBoxStyle}"
@@ -111,7 +99,6 @@
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
-              <!--  Path rows are hosted in code via the PathExpanded attached property.  -->
               <StackPanel Grid.Row="0" res:VariableTemplates.PathExpanded="{Binding IsExpanded, Mode=OneWay}" />
 
               <Grid Grid.Row="1"
@@ -139,7 +126,6 @@
     </Border>
   </DataTemplate>
 
-  <!--  Container style for the code-hosted path-rows ListView (applied in OnPathRowsHostLoaded).  -->
   <Style x:Key="PathRowContainerStyle" TargetType="ListViewItem">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Padding" Value="0" />
@@ -147,7 +133,6 @@
     <Setter Property="Margin" Value="0,4,0,0" />
   </Style>
 
-  <!--  Path-list row template (keyed; instantiated by the code-hosted ListView).  -->
   <DataTemplate x:Key="PathItemTemplate" x:DataType="vm:PathItemViewModel">
     <Grid>
       <Grid.ColumnDefinitions>

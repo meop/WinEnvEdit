@@ -28,10 +28,7 @@ function Confirm-CodeStyle {
 
   Push-Location $rootDir
 
-  # IDE-hinting gate: fail on any unresolved IDExxxx code-style or analyzer suggestion (latest C# rules) at
-  # info severity, before the auto-formatter runs — so hints are addressed deliberately rather than silently
-  # reshaped. Justified exceptions live as #pragma / .editorconfig suppressions (e.g. IDE0028 on the WinRT
-  # picker in DialogService, IDE0060 for WinUI event-handler signatures).
+  # Before the formatter runs, so hints are addressed rather than silently reshaped.
   dotnet format style WinEnvEdit.slnx --verify-no-changes --severity info
   $styleExit = $LASTEXITCODE
 
@@ -164,7 +161,6 @@ function New-Assets {
   $sourceTime = (Get-Item $sourcePath).LastWriteTime
   $sourceImage = $null
 
-  # Process App.ico
   $icoPath = Join-Path $outputDir 'App.ico'
   $relIcoPath = $icoPath.Replace("$rootDir\", "")
   $needsIco = $Force -or -not (Test-Path $icoPath) -or ($sourceTime -gt (Get-Item $icoPath).LastWriteTime)
@@ -229,7 +225,6 @@ function New-Assets {
     Write-Host "Up to date: $relIcoPath" -ForegroundColor Gray
   }
 
-  # Process PNG assets
   $pngVariations = @(
     @{ Name = 'Square44x44Logo.scale-200.png'; Width = 88; Height = 88; Wide = $false },
     @{ Name = 'Square150x150Logo.scale-200.png'; Width = 300; Height = 300; Wide = $false },
@@ -295,8 +290,7 @@ function Sync-Versions {
   Write-Host "Version: $version" -ForegroundColor Gray
   Write-Host 'Synchronizing versions started.' -ForegroundColor Yellow
 
-  # Windows manifests and identities MANDATE 4 numeric parts (Major.Minor.Build.Revision).
-  # Strip any semver prerelease suffix (e.g. 1.1.0-rc.1 -> 1.1.0) — manifests can't hold it.
+  # Manifests need 4 numeric parts and cannot hold a prerelease suffix.
   $numeric = ($version -split '-')[0]
   $winVersion = if ($numeric.Split('.').Count -eq 3) { "$numeric.0" } else { $numeric }
 

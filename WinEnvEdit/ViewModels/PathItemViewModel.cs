@@ -38,9 +38,5 @@ public partial class PathItemViewModel : ObservableObject {
     UpdateExists();
   }
 
-  /// <summary>
-  /// Updates the Exists property based on current PathValue.
-  /// Validation applies if the value looks like a filesystem path.
-  /// </summary>
   public void UpdateExists() => Exists = !VariableValidator.LooksLikePath(PathValue) || VariableValidator.IsValidPath(PathValue);
 }

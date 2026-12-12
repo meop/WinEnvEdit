@@ -186,7 +186,6 @@ function New-Assets {
   $sourceTime = (Get-Item $sourcePath).LastWriteTime
   $licenseSourceTime = (Get-Item $licenseSource).LastWriteTime
 
-  # Check LICENSE.rtf
   $needsLicense = $Force -or -not (Test-Path $licenseRtfPath) -or ($licenseSourceTime -gt (Get-Item $licenseRtfPath).LastWriteTime)
 
   if ($needsLicense) {
@@ -196,7 +195,6 @@ function New-Assets {
     Write-Host "Up to date: $relPath" -ForegroundColor Gray
   }
 
-  # Check bitmaps
   Add-Type -AssemblyName System.Drawing
   $sourceImage = [System.Drawing.Image]::FromFile($sourcePath)
 
@@ -230,7 +228,7 @@ New-Assets -Force:$Force
 Write-Host "Platform: $Platform" -ForegroundColor Gray
 Write-Host "Runtime: $Runtime" -ForegroundColor Gray
 Write-Host 'Binary publishing started.' -ForegroundColor Yellow
-# Native AOT requires an explicit runtime; output lands in bin\<Platform>\Release\<tfm>\<Runtime>\publish\.
+# Native AOT requires an explicit runtime.
 dotnet publish $projectFile -c Release -p:Platform=$Platform -r $Runtime
 if ($LASTEXITCODE -ne 0) {
   Write-Host "Error: dotnet publish failed (exit code $LASTEXITCODE)." -ForegroundColor Red

@@ -15,7 +15,7 @@ public partial class VariableTemplates : ResourceDictionary {
 
   public VariableTemplates() => InitializeComponent();
 
-  // Path rows are hosted in code: a binding to IsExpanded triggers building the list on the dispatcher.
+  // Path rows are hosted in code, built when IsExpanded first turns true.
   public static readonly DependencyProperty PathExpandedProperty =
     DependencyProperty.RegisterAttached(
       "PathExpanded",
@@ -46,22 +46,17 @@ public partial class VariableTemplates : ResourceDictionary {
           IsTabStop = false,
           Padding = new Thickness(0),
           TabFocusNavigation = KeyboardNavigationMode.Local,
-          // Off by default it's true: when the rows repopulate (e.g. a type-toggle undo re-parses the list),
-          // placeholder gray boxes paint over the card for a frame before the real rows render — the flash.
+          // Otherwise placeholder boxes flash over the card when the rows repopulate.
           ShowsScrollingPlaceholders = false,
         };
         host.Children.Add(list);
 
-        // A reorder is a Remove+Insert pair; bracket it so it lands as a single undo step instead of
-        // recording the path-missing intermediate. DataContext is read at event time so a recycled host
-        // brackets whichever variable it now hosts.
+        // A reorder is a Remove+Insert pair. DataContext is read at event time, since the host is recycled.
         list.DragItemsStarting += (_, _) => (host.DataContext as VariableViewModel)?.BeginPathReorder();
         list.DragItemsCompleted += (_, _) => (host.DataContext as VariableViewModel)?.EndPathReorder();
 
-        // The outer ListView recycles this host onto other variables, and Undo/Refresh recreate the VM in
-        // place — but this expand handler won't fire again. Re-point ItemsSource + the add-focus subscription
-        // on every DataContext change so the rows track the current variable. (A code {Binding} on ItemsSource
-        // silently no-ops under AOT, so the assignment must stay imperative.)
+        // The host is recycled onto other variables without this handler firing again. A code {Binding} on
+        // ItemsSource silently does nothing under AOT, so it is assigned here.
         host.DataContextChanged += (_, args) => SyncHostedList(list, args.NewValue as VariableViewModel);
       }
 
@@ -74,8 +69,6 @@ public partial class VariableTemplates : ResourceDictionary {
     WireAddFocus(list, vm);
   }
 
-  // Tracks which PathItems collection the add-focus handler is subscribed to, so it can be detached when the
-  // host is recycled onto a different variable.
   private sealed record AddFocusSubscription(INotifyCollectionChanged Collection, NotifyCollectionChangedEventHandler Handler);
 
   private static void WireAddFocus(ListView list, VariableViewModel? vm) {
@@ -98,8 +91,7 @@ public partial class VariableTemplates : ResourceDictionary {
     list.Tag = new AddFocusSubscription(collection, Handler);
   }
 
-  // Focus the textbox of a freshly added (empty) path row so a "+" add is immediately editable. A parse adds
-  // only non-empty rows, so a single empty addition uniquely identifies the user's add action.
+  // A parse adds only non-empty rows, so a single empty row is the user's "+".
   private static void OnPathItemsChanged(ListView list, NotifyCollectionChangedEventArgs e) {
     if (e.Action != NotifyCollectionChangedAction.Add || e.NewItems is not { Count: 1 }) {
       return;
@@ -110,7 +102,7 @@ public partial class VariableTemplates : ResourceDictionary {
     }
 
     list.DispatcherQueue?.TryEnqueue(() => {
-      list.UpdateLayout(); // realize the new container before locating its textbox
+      list.UpdateLayout(); // realizes the new container
       if (list.ContainerFromItem(added) is ListViewItem container && FindDescendant<TextBox>(container) is { } box) {
         box.Focus(FocusState.Programmatic);
       }

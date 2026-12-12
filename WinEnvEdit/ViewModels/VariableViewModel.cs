@@ -46,7 +46,6 @@ public partial class VariableViewModel : ObservableObject {
   [NotifyPropertyChangedFor(nameof(ShowEditable))]
   public partial bool IsPathList { get; set; } = false;
 
-  // Visibility gates that select which layout the item template shows.
   public bool ShowPathList => IsPathList;
   public bool ShowReadOnly => !IsPathList && IsLocked;
   public bool ShowEditable => !IsPathList && !IsLocked;
@@ -67,7 +66,6 @@ public partial class VariableViewModel : ObservableObject {
   [ObservableProperty]
   public partial ObservableCollection<PathItemViewModel> PathItems { get; set; }
 
-  // For non-path-list variables (String type), tracks if the Data value is a valid path
   [ObservableProperty]
   [NotifyPropertyChangedFor(nameof(HasInvalidPath))]
   public partial bool DataPathExists { get; set; } = true;
@@ -76,10 +74,6 @@ public partial class VariableViewModel : ObservableObject {
     ? PathItems.Any(p => !p.Exists)
     : !DataPathExists;
 
-  /// <summary>
-  /// Updates DataPathExists based on current Data value. Called when Data changes for non-path-list variables.
-  /// Only validates if Data looks like a filesystem path.
-  /// </summary>
   public void UpdateDataPathExists() =>
     DataPathExists = !VariableValidator.LooksLikePath(Data) || VariableValidator.IsValidPath(Data);
 
@@ -110,12 +104,11 @@ public partial class VariableViewModel : ObservableObject {
     PathItems = [];
 
     if (IsPathList) {
-      // Subscribe BEFORE parsing so items get PropertyChanged subscribed
+      // Before parsing, so parsed items get PropertyChanged subscribed.
       PathItems.CollectionChanged += OnPathItemsCollectionChanged;
       ParsePathsFromData();
     }
     else {
-      // For non-path-list variables, check if Data is a valid path
       UpdateDataPathExists();
     }
   }
@@ -133,10 +126,7 @@ public partial class VariableViewModel : ObservableObject {
       }
     }
 
-    // Sync data on any collection change (Add, Remove, Replace) except during parsing or an active drag
-    // reorder. A reorder is internally a Remove+Insert pair; syncing on the Remove alone would record a
-    // corrupt intermediate (the dragged path missing) as its own undo step. EndPathReorder does the single
-    // sync once the drop settles.
+    // A reorder is a Remove+Insert pair; syncing on the Remove would record the path missing as an undo step.
     if (!isParsing && !isReordering) {
       SyncDataFromPaths();
       changeCallback?.Invoke();
@@ -145,7 +135,6 @@ public partial class VariableViewModel : ObservableObject {
     OnPropertyChanged(nameof(HasInvalidPath));
   }
 
-  // Bracket a drag reorder of the path rows so the Remove+Insert pair collapses into one undo step.
   public void BeginPathReorder() => isReordering = true;
 
   public void EndPathReorder() {
@@ -178,13 +167,10 @@ public partial class VariableViewModel : ObservableObject {
     Model.Data = value;
     changeCallback?.Invoke();
 
-    // If Data was changed externally (e.g., collapsed TextBox), sync PathItems
-    // Skip if we're currently syncing from paths (to avoid infinite loop)
     if (IsPathList && !isSyncingFromPaths) {
       RefreshPathsFromData();
     }
     else if (!IsPathList) {
-      // For non-path-list variables, update path existence check
       UpdateDataPathExists();
     }
   }
@@ -197,11 +183,9 @@ public partial class VariableViewModel : ObservableObject {
   }
 
   private void AddPath() =>
-    // Sync and change callback handled by OnPathItemsCollectionChanged
     PathItems.Add(new PathItemViewModel(string.Empty, this));
 
   public void RemovePath(PathItemViewModel pathItem) =>
-    // Sync and change callback handled by OnPathItemsCollectionChanged
     PathItems.Remove(pathItem);
 
   private void Remove() {
@@ -282,10 +266,6 @@ public partial class VariableViewModel : ObservableObject {
     }
   }
 
-  /// <summary>
-  /// Refreshes PathItems to match current Data value.
-  /// Used during registry refresh when Data is updated externally.
-  /// </summary>
   public void RefreshPathsFromData() {
     if (!IsPathList) {
       return;
@@ -293,25 +273,21 @@ public partial class VariableViewModel : ObservableObject {
 
     var newPaths = PathListHelper.SplitPathList(Data);
 
-    // Update existing items or add/remove as needed
     for (var i = 0; i < newPaths.Count; i++) {
       if (i < PathItems.Count) {
-        // Update existing item if value changed
         if (PathItems[i].PathValue != newPaths[i]) {
           PathItems[i].PathValue = newPaths[i];
         }
         else {
-          // Value same, but still refresh Exists in case file system changed
+          // The file system may have changed.
           PathItems[i].UpdateExists();
         }
       }
       else {
-        // Add new item
         PathItems.Add(new PathItemViewModel(newPaths[i], this));
       }
     }
 
-    // Remove extra items
     while (PathItems.Count > newPaths.Count) {
       PathItems.RemoveAt(PathItems.Count - 1);
     }
@@ -319,14 +295,9 @@ public partial class VariableViewModel : ObservableObject {
     UpdateAllPathExists();
   }
 
-  /// <summary>
-  /// Updates this view model in place from a restored model (undo/redo/refresh/import) so unchanged UI — and
-  /// the nested path-row list — is not torn down and rebuilt, which flickers. The caller guarantees the
-  /// registry type is unchanged; a type flip (String &lt;-&gt; ExpandString) is handled by recreating the VM.
-  /// </summary>
+  /// <summary>In place, so the card and its path rows are not rebuilt, which flickers.</summary>
   public void UpdateFrom(EnvironmentVariableModel source) {
-    // IsVolatile is init-only and intrinsic to a variable (never changes for a given name), so it isn't set
-    // here; the caller only reuses this VM when source.IsVolatile already matches.
+    // IsVolatile is init-only; the caller reuses this VM only when it matches.
     Model.IsAdded = source.IsAdded;
     Model.IsRemoved = source.IsRemoved;
     Model.Type = source.Type;
@@ -338,9 +309,7 @@ public partial class VariableViewModel : ObservableObject {
 
     var newIsPathList = source.Type == RegistryValueKind.ExpandString;
     if (newIsPathList != IsPathList) {
-      // A String <-> ExpandString flip (undo/redo of a type toggle): transition this same VM in place, the way
-      // ToggleType does, so its expand/collapse state and code-hosted row list are preserved instead of being
-      // recreated (which would drop the expanded view).
+      // In place, as ToggleType does, so the expanded state survives.
       if (Data != source.Data) {
         Data = source.Data;
       }
@@ -359,19 +328,16 @@ public partial class VariableViewModel : ObservableObject {
     }
 
     if (Data != source.Data) {
-      Data = source.Data; // OnDataChanged refreshes path rows / path existence in place
+      Data = source.Data;
     }
     else if (IsPathList) {
-      RefreshPathsFromData(); // same Data, but re-check per-row existence (e.g. on Refresh)
+      RefreshPathsFromData(); // re-checks per-row existence
     }
     else {
       UpdateDataPathExists();
     }
   }
 
-  /// <summary>
-  /// Re-evaluates Exists on all path items.
-  /// </summary>
   private void UpdateAllPathExists() {
     foreach (var pathItem in PathItems) {
       pathItem.UpdateExists();

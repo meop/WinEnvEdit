@@ -60,12 +60,10 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
 
     var targetList = new List<VariableViewModel>();
     foreach (var variable in Variables) {
-      // Filter out removed variables
       if (variable.Model.IsRemoved) {
         continue;
       }
 
-      // Filter out volatile variables unless ShowVolatileVariables is true
       if (!variable.Model.IsVolatile || shouldShowVolatile) {
         if (hasSearch) {
           var nameMatch = variable.Name.Contains(search, StringComparison.OrdinalIgnoreCase);
@@ -78,9 +76,7 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
       }
     }
 
-    // Rebuild only when the visible set actually differs. Because callers reuse the VM instances, an in-place
-    // change (edit, type toggle, undo) that leaves membership and order untouched yields an equal sequence and
-    // skips the rebuild — so the cards aren't regenerated.
+    // VMs are reused, so an in-place change leaves the sequence equal and the cards are not regenerated.
     if (FilteredVariables.Count == 0 || !FilteredVariables.SequenceEqual(targetList)) {
       FilteredVariables.Clear();
       foreach (var v in targetList) {
@@ -95,23 +91,13 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
     RestoreFromVariables(newVars);
   }
 
-  /// <summary>
-  /// Restores Variables collection from a list of EnvironmentVariableModel models.
-  /// Uses O(N) reconciliation to minimize UI updates (only adds/removes/updates what changed).
-  /// Used by Refresh, Import, Undo, and Redo to avoid scrollbar bounce.
-  /// </summary>
+  /// <summary>Reconciles in place, so the list does not scroll-bounce or flicker.</summary>
   public void RestoreFromVariables(List<EnvironmentVariableModel> newVars) {
-    // Fast path: if nothing changed, skip update entirely to avoid scroll bounce
     if (!HasVariablesChanged(newVars)) {
       return;
     }
 
-    // Reconcile in place against the (name-sorted) target instead of clearing and rebuilding. Reusing the
-    // existing VM instances keeps unchanged rows — and their nested code-hosted path lists — from being torn
-    // down and re-rendered (the flicker on undo/redo/refresh), and lets UpdateFilteredVariables' SequenceEqual
-    // fast-path skip the outer list rebuild too. A variable is reused even across a String <-> ExpandString
-    // type flip (UpdateFrom transitions it in place, preserving expand state); only a genuinely new variable
-    // (or the rare volatile-identity change) is built fresh.
+    // Reusing VMs keeps unchanged rows and their nested path lists from being rebuilt.
     var existingByName = Variables.ToDictionary(v => v.Model.Name, v => v, StringComparer.OrdinalIgnoreCase);
     var keepNames = new HashSet<string>(newVars.Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
 
@@ -133,7 +119,6 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
         existing.UpdateFrom(newVar);
       }
       else {
-        // Genuinely new variable (or the rare volatile-identity change): build a fresh VM.
         if (existing is not null) {
           Variables.Remove(existing);
         }
@@ -146,31 +131,23 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
     UpdateFilteredVariables();
   }
 
-  /// <summary>
-  /// Checks if new variables differ from current Variables collection.
-  /// Returns true if any changes detected (add, remove, or modification).
-  /// Supports both sorted (Refresh) and unsorted (Import/Undo/Redo) inputs.
-  /// </summary>
+  /// <summary>newVars need not be sorted.</summary>
   private bool HasVariablesChanged(List<EnvironmentVariableModel> newVars) {
-    // Quick count check
     if (Variables.Count != newVars.Count) {
       return true;
     }
 
-    // Create lookup by name for current variables
     var currentByName = Variables.ToDictionary(
       v => v.Model.Name,
       v => v.Model,
       StringComparer.OrdinalIgnoreCase
     );
 
-    // Check each new variable
     foreach (var newVar in newVars) {
       if (!currentByName.TryGetValue(newVar.Name, out var current)) {
-        return true; // Variable added
+        return true;
       }
 
-      // Compare all relevant fields
       if (current.Data != newVar.Data ||
           current.Type != newVar.Type ||
           current.IsAdded != newVar.IsAdded ||
@@ -184,54 +161,41 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
   }
 
   public void AddVariable(string name, string value, RegistryValueKind type) {
-    // Check if variable already exists (not deleted)
     var existingActiveViewModel = Variables.FirstOrDefault(v =>
       !v.Model.IsRemoved &&
       string.Equals(v.Model.Name, name, StringComparison.OrdinalIgnoreCase));
 
     if (existingActiveViewModel != null) {
-      // Skip volatile (read-only) variables - can't update them
       if (existingActiveViewModel.Model.IsVolatile) {
         return;
       }
 
-      // Only update if values are different - avoid triggering change notification for no-op
       if (existingActiveViewModel.Data == value) {
-        // Data matches, preserve original type to avoid false dirty state
         return;
       }
 
-      // Update existing variable's Data value - preserve original Type
-      // (Paste doesn't include type info, so we keep existing type)
+      // An existing variable keeps its Type, which the snapshot holds; paste carries none.
       existingActiveViewModel.Data = value;
       return;
     }
 
-    // Check if there's a deleted variable with same name to restore
     var existingDeletedViewModel = Variables.FirstOrDefault(v =>
       v.Model.IsRemoved &&
       string.Equals(v.Model.Name, name, StringComparison.OrdinalIgnoreCase));
 
     if (existingDeletedViewModel != null) {
-      // Restore deleted variable in-place by clearing IsRemoved flag
-      // This preserves the original Model object and change history
+      // Restored in place, so a delete and re-add is clean.
       existingDeletedViewModel.Model.IsRemoved = false;
 
-      // Only update Data if different
       if (existingDeletedViewModel.Data != value) {
         existingDeletedViewModel.Data = value;
       }
-
-      // IMPORTANT: Preserve original Type to match snapshot
-      // Paste doesn't include type info, so we keep the existing type
-      // to avoid false dirty state when the only difference is type
 
       UpdateFilteredVariables();
       parentViewModel?.UpdatePendingChangesState();
       return;
     }
 
-    // Create new variable
     var variable = new EnvironmentVariableModel {
       Name = name,
       Data = value,
@@ -243,7 +207,6 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
 
     var newViewModel = new VariableViewModel(variable, clipboardService, RemoveVariable, () => parentViewModel?.UpdatePendingChangesState());
 
-    // Find sorted insertion position
     var insertIndex = 0;
     for (var i = 0; i < Variables.Count; i++) {
       if (string.Compare(name, Variables[i].Name, StringComparison.OrdinalIgnoreCase) < 0) {
@@ -260,11 +223,10 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
 
   public void RemoveVariable(VariableViewModel variable) {
     if (variable.Model.IsAdded) {
-      // Newly added variables can just be removed from the collection (no net change)
       Variables.Remove(variable);
     }
     else {
-      // Existing variables: mark as removed but keep in collection for save operation
+      // Kept until save, which deletes it.
       variable.Model.IsRemoved = true;
     }
 
@@ -272,7 +234,7 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
     parentViewModel?.UpdatePendingChangesState();
   }
 
-  /// <summary>Rebuilds the bound list in sorted order, resyncing the ListView visual after a drop.</summary>
+  /// <summary>Resyncs the ListView visual after a drop.</summary>
   public void ResyncFilteredVariables() {
     var ordered = FilteredVariables.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
     FilteredVariables.Clear();
@@ -281,14 +243,8 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
     }
   }
 
-  /// <summary>
-  /// Gets all variable models for this scope.
-  /// </summary>
   public IEnumerable<EnvironmentVariableModel> GetAllVariables() => Variables.Select(v => v.Model);
 
-  /// <summary>
-  /// Removes variables marked as removed and clears IsAdded flags after a successful save.
-  /// </summary>
   public void CleanupAfterSave() {
     foreach (var variable in Variables.ToList()) {
       if (variable.Model.IsRemoved) {
@@ -351,8 +307,6 @@ public partial class VariableScopeViewModel(IEnvironmentService environmentServi
     var errorBrush = Application.Current.Resources["SystemFillColorCriticalBrush"] as SolidColorBrush;
     var normalBrush = nameTextBox.BorderBrush;
     var standardThickness = (Thickness)Application.Current.Resources["StandardBorderThickness"];
-
-    // Default margin from style (0,4,0,0) - no need to adjust if border thickness is constant
 
     void ValidateInput() {
       var name = nameTextBox.Text;

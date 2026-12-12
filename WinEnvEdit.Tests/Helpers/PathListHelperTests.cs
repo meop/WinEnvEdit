@@ -169,7 +169,7 @@ public class PathListHelperTests {
     // Act
     var (ItemsToUpdate, ItemsToAdd, CountToRemove) = PathListHelper.ReconcilePathLists(current, newPaths);
 
-    // Assert - Updates at index 0 and 2, Add at index 3
+    // Assert
     ItemsToUpdate.Should().HaveCount(2);
     ItemsToUpdate.Should().Contain((0, "C:\\newpath1"));
     ItemsToUpdate.Should().Contain((2, "C:\\path4"));

@@ -48,8 +48,7 @@ try {
   Import-Certificate -FilePath $publicCert -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
   & (Join-Path $sdk.Directory.FullName 'signtool.exe') sign /fd SHA256 /sha1 $cert.Thumbprint /s My $package | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Probe signature failed.' }
-  # Use the existing interactive login: AppModel activation cannot use a fresh
-  # batch logon. Task Scheduler supplies its ordinary limited token.
+  # AppModel activation cannot use a fresh batch logon.
   $userIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
   $standardWork = Join-Path $env:PUBLIC ('WinEnvEditRuntime_' + [Guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $standardWork | Out-Null

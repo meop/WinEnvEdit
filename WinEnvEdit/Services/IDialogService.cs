@@ -1,7 +1,7 @@
 namespace WinEnvEdit.Services;
 
 public interface IDialogService {
-  // primaryButtonText defaults to null so the implementation can supply a localized "Okay".
+  // null: the implementation supplies a localized default.
   public Task<bool> ShowConfirmation(string title, string message, string? primaryButtonText = null);
   public Task<string?> PickOpenFile(string extension);
   public Task<string?> PickSaveFile(string description, string extension, string suggestedFileName);

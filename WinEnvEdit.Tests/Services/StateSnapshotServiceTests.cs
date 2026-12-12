@@ -30,7 +30,7 @@ public class StateSnapshotServiceTests {
     // Act
     service.CaptureSnapshot([variable]);
 
-    // Assert - verify snapshot captured by checking IsDirty returns false for unchanged
+    // Assert
     service.IsDirty([variable]).Should().BeFalse();
   }
 
@@ -45,8 +45,7 @@ public class StateSnapshotServiceTests {
     // Act
     service.CaptureSnapshot([variable]);
 
-    // Assert - removed variable should not be in snapshot
-    // When we un-remove it and mark as added, it should be dirty
+    // Assert
     variable.IsRemoved = false;
     variable.IsAdded = true;
     service.IsDirty([variable]).Should().BeTrue("variable wasn't in snapshot and is now added");
@@ -68,7 +67,7 @@ public class StateSnapshotServiceTests {
     // Act
     service.CaptureSnapshot([persistentVar, volatileVar]);
 
-    // Assert - volatile var is not in snapshot, so changing it is invisible
+    // Assert
     volatileVar.Data = "changed";
     service.IsDirty([persistentVar, volatileVar]).Should().BeFalse("volatile vars are excluded from snapshot and dirty check");
   }
@@ -148,10 +147,9 @@ public class StateSnapshotServiceTests {
 
   [Fact]
   public void IsDirty_ImportedVariableNotInSnapshot_ReturnsTrue() {
-    // Arrange - snapshot has no variables (e.g. one was deleted and saved)
+    // Arrange - import produces IsAdded=false
     service.CaptureSnapshot([]);
 
-    // An imported variable is present but flagged IsAdded=false (as the import path produces)
     var imported = EnvironmentVariableBuilder.Default()
       .WithName("REIMPORTED")
       .WithData("value")
@@ -196,18 +194,18 @@ public class StateSnapshotServiceTests {
 
   [Fact]
   public void IsDirty_CaseInsensitiveLookup_FindsVariable() {
-    // Arrange - capture with lowercase name
+    // Arrange
     var variable = EnvironmentVariableBuilder.Default()
       .WithName("test")
       .WithData("value")
       .Build();
     service.CaptureSnapshot([variable]);
 
-    // Act - check with uppercase name (same variable, just case difference)
+    // Act
     variable.Name = "TEST";
     var result = service.IsDirty([variable]);
 
-    // Assert - should detect as changed (Ordinal comparison in HasChanged)
+    // Assert
     result.Should().BeTrue("name case changed from 'test' to 'TEST'");
   }
 
@@ -254,7 +252,7 @@ public class StateSnapshotServiceTests {
 
   [Fact]
   public void GetChangedVariables_RemovedVariable_NotInSnapshot_Excluded() {
-    // Arrange - capture snapshot without the variable
+    // Arrange
     service.CaptureSnapshot([]);
 
     var variable = EnvironmentVariableBuilder.Default()
@@ -306,7 +304,7 @@ public class StateSnapshotServiceTests {
 
   [Fact]
   public void GetChangedVariables_ImportedVariableNotInSnapshot_Included() {
-    // Arrange - snapshot has no variables (the variable was previously deleted and saved)
+    // Arrange
     service.CaptureSnapshot([]);
 
     var imported = EnvironmentVariableBuilder.Default()

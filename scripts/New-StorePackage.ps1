@@ -41,8 +41,7 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $stage = Join-Path $OutputDirectory ('stage-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 Get-ChildItem -LiteralPath $publishPath -Force | Copy-Item -Destination $stage -Recurse -Force
-# MRT loads resources.pri when the executable has package identity. The portable
-# build names its combined resource index WinEnvEdit.pri instead.
+# With package identity MRT loads resources.pri; the portable build names it WinEnvEdit.pri.
 $resourceIndex = Join-Path $stage 'WinEnvEdit.pri'
 if (-not (Test-Path -LiteralPath $resourceIndex -PathType Leaf)) { throw 'Missing WinEnvEdit.pri in publish output.' }
 Copy-Item -LiteralPath $resourceIndex -Destination (Join-Path $stage 'resources.pri') -Force

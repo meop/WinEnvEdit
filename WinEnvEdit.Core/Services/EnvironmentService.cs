@@ -10,9 +10,6 @@ using WinEnvEdit.Core.Types;
 
 namespace WinEnvEdit.Core.Services;
 
-/// <summary>
-/// Service for reading and writing Windows environment variables from/ to registry.
-/// </summary>
 public partial class EnvironmentService : IEnvironmentService {
   private const string UserEnvironmentKey = @"Environment";
   private const string SystemEnvironmentKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
@@ -53,7 +50,7 @@ public partial class EnvironmentService : IEnvironmentService {
       await Task.Run(() => SaveSystemVariablesElevated(systemVarsList));
     }
 
-    // Fire-and-forget: other apps reloading shouldn't block the save completing.
+    // Other apps reloading shouldn't block the save.
     _ = Task.Run(NotifySystemOfChanges);
   }
 
@@ -84,7 +81,7 @@ public partial class EnvironmentService : IEnvironmentService {
     key.SetValue(variable.Name, value, variable.Type);
   }
 
-  // Elevation argument: the app relaunches itself elevated with this verb to write HKLM (see Program.Main).
+  // The app relaunches itself elevated with this argument to write HKLM.
   public const string ElevatedApplyArg = "--apply-system";
 
   private static void SaveSystemVariablesElevated(List<EnvironmentVariableModel> systemVars) {
@@ -111,10 +108,7 @@ public partial class EnvironmentService : IEnvironmentService {
     }
   }
 
-  /// <summary>
-  /// Applies serialized system-variable changes by writing HKLM directly. Invoked by the elevated relaunch.
-  /// Returns 0 on success, non-zero on failure.
-  /// </summary>
+  /// <summary>Writes serialized system-variable changes to HKLM; needs elevation. Returns 0 on success.</summary>
   public static int ApplySystemVariablesFromFile(string path) {
     try {
       var changes = DeserializeChanges(File.ReadAllText(path));

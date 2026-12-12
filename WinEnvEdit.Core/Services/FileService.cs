@@ -37,11 +37,9 @@ public class FileService : IFileService {
       (v.Scope == VariableScope.System ? export.System : export.User).Add(entry);
     }
 
-    // The source-gen path honors TableArrayStyle.Headers, so this emits [[System]]/[[User]].
     var tomlContent = TomlSerializer.Serialize(export, TomlExportContext.Default.EnvironmentExport);
     var formattedContent = FormatTomlOutput(tomlContent);
 
-    // Write with LF line endings and UTF-8 encoding (no BOM)
     var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
     var bytes = encoding.GetBytes(formattedContent);
     await stream.WriteAsync(bytes);
@@ -49,14 +47,12 @@ public class FileService : IFileService {
   }
 
   internal static string FormatTomlOutput(string content) {
-    // Normalize line endings to LF first (handle CRLF from Toml library)
     var normalized = content.Replace("\r\n", "\n").Replace("\r", "\n");
     var lines = normalized.Split('\n', StringSplitOptions.None);
     var result = new List<string>();
 
     foreach (var line in lines) {
-      // Collapse consecutive blank lines (and drop leading blanks): the serializer already emits a blank
-      // line before each [[..]] header, so without this we get a double gap between variables.
+      // The serializer already emits a blank line before each [[..]] header.
       if (string.IsNullOrWhiteSpace(line)) {
         if (result.Count == 0 || result[^1].Length == 0) {
           continue;
@@ -66,7 +62,6 @@ public class FileService : IFileService {
         continue;
       }
 
-      // Ensure exactly one blank line before each array-table header
       if (line.StartsWith("[[") && result.Count > 0 && result[^1].Length != 0) {
         result.Add("");
       }
@@ -74,7 +69,6 @@ public class FileService : IFileService {
       result.Add(line);
     }
 
-    // Join with LF, trim all trailing whitespace, then add exactly one newline
     return string.Join("\n", result).TrimEnd() + "\n";
   }
 

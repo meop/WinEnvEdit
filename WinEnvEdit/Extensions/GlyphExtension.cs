@@ -12,7 +12,7 @@ public partial class GlyphExtension : MarkupExtension {
   public GlyphExtension() {
   }
 
-  // Compile-time name -> glyph map (a reflection lookup over Glyph's const fields is not trim/AOT safe).
+  // Reflection over Glyph's const fields is not trim/AOT safe.
   protected override object ProvideValue() => Name switch {
     nameof(Glyph.Refresh) => Glyph.Refresh,
     nameof(Glyph.Save) => Glyph.Save,

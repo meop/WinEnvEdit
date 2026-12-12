@@ -38,7 +38,7 @@ public partial class MainWindowViewModel : ObservableObject {
   [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
   public partial bool HasPendingChanges { get; set; } = false;
 
-  // Guards against commands interleaving with an in-flight save; also drives the input-block overlay.
+  // Keeps commands from interleaving with an in-flight save.
   [ObservableProperty]
   [NotifyPropertyChangedFor(nameof(BusyVisibility))]
   [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -51,8 +51,7 @@ public partial class MainWindowViewModel : ObservableObject {
 
   public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
 
-  // Cached clipboard text, refreshed by the window on clipboard changes/activation. Paste availability is
-  // derived from it with the same parsers the paste actions use, so an enabled Paste always does something.
+  // Paste is enabled through the parsers paste uses, so an enabled Paste always does something.
   [ObservableProperty]
   [NotifyPropertyChangedFor(nameof(CanPasteValue))]
   [NotifyPropertyChangedFor(nameof(CanPasteVariables))]
@@ -120,7 +119,6 @@ public partial class MainWindowViewModel : ObservableObject {
     SystemVariables = new VariableScopeViewModel(VariableScope.System, environmentService, clipboardService, this);
     UserVariables = new VariableScopeViewModel(VariableScope.User, environmentService, clipboardService, this);
 
-    // Load initial data
     LoadVariables();
   }
 
@@ -143,7 +141,6 @@ public partial class MainWindowViewModel : ObservableObject {
     SystemVariables.GetAllVariables().Concat(UserVariables.GetAllVariables());
 
   private void LoadVariables() {
-    // LoadFromRegistry now uses incremental updates - only changes what's different
     SystemVariables.LoadFromRegistry();
     UserVariables.LoadFromRegistry();
 
@@ -156,10 +153,6 @@ public partial class MainWindowViewModel : ObservableObject {
     HasPendingChanges = false;
   }
 
-  /// <summary>
-  /// Closes the current undo coalescing run. Called when a text field loses focus so the next edit — even to
-  /// another path row of the same variable — starts its own undo step instead of merging into this one.
-  /// </summary>
   public void BreakUndoCoalescing() => undoRedoService.BreakCoalescing();
 
   /// <summary>Runs a multi-item mutation as a single undo/dirty step.</summary>
@@ -184,13 +177,10 @@ public partial class MainWindowViewModel : ObservableObject {
     var isDirty = stateService.IsDirty(allVariables);
     HasPendingChanges = isDirty;
 
-    // Push state to undo history if not restoring
-    // PushState handles checking for actual deltas internally
     if (!isRestoringState) {
       undoRedoService.PushState(allVariables);
     }
 
-    // Update undo/redo button states
     CanUndoState = undoRedoService.CanUndo;
     CanRedoState = undoRedoService.CanRedo;
   }
@@ -212,7 +202,7 @@ public partial class MainWindowViewModel : ObservableObject {
     try {
       var importedVars = (await fileService.ImportFromFile(filePath)).ToList();
 
-      // Preserve existing volatile variables (they're not in the file)
+      // Volatile variables are not exported.
       var systemVolatile = SystemVariables.Variables
         .Where(v => v.Model.IsVolatile)
         .Select(v => v.Model);
@@ -239,7 +229,7 @@ public partial class MainWindowViewModel : ObservableObject {
         isRestoringState = false;
       }
 
-      // Imported values are pending changes; push to undo and update dirty state (no snapshot capture).
+      // Imported values are pending changes, so no snapshot.
       UpdatePendingChangesState();
     }
     finally {
@@ -297,7 +287,6 @@ public partial class MainWindowViewModel : ObservableObject {
       return;
     }
 
-    // IsBusy drives a full-window input block (see MainWindow) so nothing interleaves with the in-flight save.
     IsBusy = true;
     Exception? error = null;
     try {
@@ -308,7 +297,6 @@ public partial class MainWindowViewModel : ObservableObject {
       stateService.CaptureSnapshot(AllVariables());
 
       undoRedoService.PushState(AllVariables());
-      // A save is a checkpoint: the next edit should start its own undo step, not merge into the saved state.
       undoRedoService.BreakCoalescing();
       CanUndoState = undoRedoService.CanUndo;
       CanRedoState = undoRedoService.CanRedo;
@@ -367,7 +355,6 @@ public partial class MainWindowViewModel : ObservableObject {
     var systemRestoredVars = restoredList.Where(v => v.Scope == VariableScope.System).ToList();
     var userRestoredVars = restoredList.Where(v => v.Scope == VariableScope.User).ToList();
 
-    // Check if each pane has changes and only update those that do
     var systemChanged = HasScopeChanged(SystemVariables, systemRestoredVars);
     var userChanged = HasScopeChanged(UserVariables, userRestoredVars);
 
@@ -387,7 +374,7 @@ public partial class MainWindowViewModel : ObservableObject {
       return true;
     }
 
-    // Compare variables in order (both should be sorted by name)
+    // Both are sorted by name.
     for (var i = 0; i < currentVariables.Count; i++) {
       if (!AreVariablesEqual(currentVariables[i], restoredVariables[i])) {
         return true;
@@ -406,7 +393,6 @@ public partial class MainWindowViewModel : ObservableObject {
     a.IsVolatile == b.IsVolatile;
 
   private static void RestoreScopeVariables(VariableScopeViewModel scopeViewModel, List<EnvironmentVariableModel> restoredVariables) =>
-    // Use unified restoration for minimal UI updates
     scopeViewModel.RestoreFromVariables(restoredVariables);
 
   [RelayCommand]
@@ -414,9 +400,7 @@ public partial class MainWindowViewModel : ObservableObject {
     var assembly = Assembly.GetExecutingAssembly();
     var product = assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? string.Empty;
     var description = assembly.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description ?? string.Empty;
-    // InformationalVersion carries the full semver from VERSION (e.g. "1.1.1-rc.1"); the numeric AssemblyVersion
-    // drops the prerelease suffix. Strip the +<commit> build metadata the SDK appends so a human can tell from
-    // the About dialog whether this build is a prerelease.
+    // AssemblyVersion drops the prerelease suffix; the SDK appends +<commit> to InformationalVersion.
     var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty;
     var version = informational.Split('+')[0];
 

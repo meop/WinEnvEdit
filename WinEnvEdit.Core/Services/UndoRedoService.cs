@@ -3,10 +3,7 @@ using WinEnvEdit.Core.Types;
 
 namespace WinEnvEdit.Core.Services;
 
-/// <summary>
-/// Service for managing undo/redo history using delta-based changes.
-/// Stores only what changed between states for memory efficiency.
-/// </summary>
+/// <summary>Stores deltas, not whole states, to save memory.</summary>
 public class UndoRedoService : IUndoRedoService {
   private const int MaxHistoryDepth = 50;
 
@@ -14,9 +11,7 @@ public class UndoRedoService : IUndoRedoService {
   private readonly Stack<StateDelta> redoStack = new();
   private List<EnvironmentVariableModel> currentState = [];
 
-  // True when the top undo entry is an in-progress edit that a following same-variable change may merge into.
-  // Reset/Undo/Redo and explicit BreakCoalescing() (e.g. after a save) close the run so the next edit starts a
-  // fresh undo step.
+  // The top undo entry is an open edit run that a following same-variable change may merge into.
   private bool canCoalesce;
 
   public bool CanUndo => undoStack.Count > 0;
@@ -40,11 +35,7 @@ public class UndoRedoService : IUndoRedoService {
     currentState = newState;
     redoStack.Clear();
 
-    // Coalesce a contiguous run of edits to a single variable (e.g. per-keystroke text edits) into one undo
-    // step. When the previous undo entry and this delta each modify only the same variable, replace the entry
-    // — keeping its original "old" value and this delta's "new" value — so undo reverts the whole edit at once
-    // rather than one character at a time. A run is only mergeable while canCoalesce holds (it is closed by
-    // Undo/Redo/Reset and by BreakCoalescing after a save).
+    // Per-keystroke edits to one variable undo as one step.
     if (canCoalesce
         && undoStack.Count > 0
         && undoStack.Peek().Changes is [VariableModified previous]
@@ -52,7 +43,6 @@ public class UndoRedoService : IUndoRedoService {
         && previous.Scope == current.Scope
         && string.Equals(previous.Name, current.Name, StringComparison.OrdinalIgnoreCase)) {
       undoStack.Pop();
-      // Drop the entry entirely if the run returned the variable to its pre-edit value.
       if (previous.OldData != current.NewData || previous.OldType != current.NewType) {
         undoStack.Push(new StateDelta([
           new VariableModified(previous.Scope, previous.Name, previous.OldData, current.NewData, previous.OldType, current.NewType),
@@ -68,7 +58,6 @@ public class UndoRedoService : IUndoRedoService {
     canCoalesce = true;
 
     if (undoStack.Count > MaxHistoryDepth) {
-      // Remove oldest state efficiently
       var tempList = undoStack.ToList();
       tempList.RemoveAt(tempList.Count - 1);
       undoStack.Clear();
@@ -108,14 +97,10 @@ public class UndoRedoService : IUndoRedoService {
     return DeepCopy(currentState);
   }
 
-  /// <summary>
-  /// Computes the delta (changes) needed to transform fromState into toState.
-  /// Ignores transient UI flags (IsAdded, IsRemoved, IsVolatile) in comparison.
-  /// </summary>
+  /// <summary>Removed variables are pending deletes and count as absent.</summary>
   internal static StateDelta ComputeDelta(List<EnvironmentVariableModel> fromState, List<EnvironmentVariableModel> toState) {
     var changes = new List<VariableDelta>();
 
-    // Build lookup dictionaries (ignore removed variables - they're pending deletes)
     var comparer = new TupleComparer();
     var fromDict = fromState
       .Where(v => !v.IsRemoved)
@@ -133,11 +118,9 @@ public class UndoRedoService : IUndoRedoService {
         comparer
       );
 
-    // Find added and modified variables
     foreach (var toVar in toState.Where(v => !v.IsRemoved)) {
       var key = (toVar.Scope, toVar.Name);
       if (!fromDict.TryGetValue(key, out var fromVar)) {
-        // Added
         changes.Add(new VariableAdded(
           toVar.Scope,
           toVar.Name,
@@ -149,7 +132,6 @@ public class UndoRedoService : IUndoRedoService {
         ));
       }
       else if (fromVar.Data != toVar.Data || fromVar.Type != toVar.Type) {
-        // Modified
         changes.Add(new VariableModified(
           toVar.Scope,
           toVar.Name,
@@ -161,7 +143,6 @@ public class UndoRedoService : IUndoRedoService {
       }
     }
 
-    // Find removed variables
     foreach (var fromVar in fromState.Where(v => !v.IsRemoved)) {
       var key = (fromVar.Scope, fromVar.Name);
       if (!toDict.ContainsKey(key)) {
@@ -180,10 +161,7 @@ public class UndoRedoService : IUndoRedoService {
     return new StateDelta(changes);
   }
 
-  /// <summary>
-  /// Applies a delta to a state, producing a new state.
-  /// Creates a new list with changes applied.
-  /// </summary>
+  /// <summary>Returns a new list; state is not changed.</summary>
   internal static List<EnvironmentVariableModel> ApplyDelta(List<EnvironmentVariableModel> state, StateDelta delta) {
     var result = DeepCopy(state);
 
@@ -228,10 +206,6 @@ public class UndoRedoService : IUndoRedoService {
     return [.. result.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)];
   }
 
-  /// <summary>
-  /// Reverses a delta so it can be applied for undo.
-  /// Swaps adds/removes and old/new values.
-  /// </summary>
   internal static StateDelta ReverseDelta(StateDelta delta) {
     var reversed = new List<VariableDelta>();
 
@@ -258,8 +232,8 @@ public class UndoRedoService : IUndoRedoService {
         VariableModified modified => new VariableModified(
           modified.Scope,
           modified.Name,
-          modified.NewData,  // Swap: old becomes new
-          modified.OldData,  // Swap: new becomes old
+          modified.NewData,
+          modified.OldData,
           modified.NewType,
           modified.OldType
         ),
@@ -282,7 +256,6 @@ public class UndoRedoService : IUndoRedoService {
     })];
   }
 
-  // Custom comparer for case-insensitive tuple keys
   private class TupleComparer : IEqualityComparer<(VariableScope Scope, string Name)> {
     public bool Equals((VariableScope Scope, string Name) x, (VariableScope Scope, string Name) y) =>
       x.Scope == y.Scope && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
