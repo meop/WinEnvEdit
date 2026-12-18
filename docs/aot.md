@@ -205,7 +205,7 @@ exe). The ~44 MB of native WinUI/WinAppSDK runtime DLLs is the irreducible floor
 | Event handlers in a template (`Loaded`, `DataContextChanged`)                                                             | never fire — the template's connect code isn't generated                                             | a binding to an attached `DependencyProperty` (callback is plain code)                                                                     |
 | `ListView`/`ItemsControl` **declared** inside a `DataTemplate`                                                            | collection is set, but **no item containers are generated** — zero rows                              | a **code-created** items host (see below)                                                                                                  |
 | Items host created while in a `Visibility=Collapsed` subtree                                                              | never realizes rows, even after it becomes visible                                                   | build it on the dispatcher queue _after_ it is shown                                                                                       |
-| `ResourceDictionary` indexer `this["Key"]` for a defined key                                                              | returns `null` (and ctor-time capture returns null)                                                  | walk `MergedDictionaries` at call time                                                                                                     |
+| `ResourceDictionary` indexer `this["Key"]` for a defined key (Windows App SDK before 2.2)                                 | returns `null`                                                                                       | fixed in 2.2; the app reads `Application.Current.Resources[key]` directly                                                                  |
 | `[RelayCommand]` on a `[GeneratedBindableCustomProperty]` VM                                                              | `MVVMTK0046` build error                                                                             | declare commands manually as `IRelayCommand`                                                                                               |
 | Reflection over `const`/static fields (e.g. `typeof(Glyph).GetField(name)`)                                               | field trimmed → returns null/throws                                                                  | compile-time `switch` over `nameof(...) => ...`                                                                                            |
 | `MenuFlyout` in a `Style` setter (`ContextFlyout`)                                                                        | flyout is not in the visual tree → its `{Binding}`s see a null DataContext                           | build the menu in code on `ContextRequested`                                                                                               |
@@ -222,7 +222,7 @@ page/window-level `x:Bind`; `ContextRequested` and other routed input events dec
 
 A `PATH`-style variable expands to a reorderable list of per-path rows. That is **a list nested inside the variable's
 item template** — the single worst case for WinUI AOT. Every declarative approach failed silently. The working design
-composes three separate workarounds.
+composes two workarounds.
 
 ### 1. No selector — one template with `Visibility` gates
 
@@ -266,8 +266,8 @@ private static void OnPathExpandedChanged(DependencyObject d, DependencyProperty
   if (d is not Panel host || e.NewValue is not true) return;
 
   host.DispatcherQueue?.TryEnqueue(() => {              // run after the panel is visible
-    pathItemTemplate ??= FindResource<DataTemplate>("PathItemTemplate");
-    pathRowContainerStyle ??= FindResource<Style>("PathRowContainerStyle");
+    pathItemTemplate ??= Application.Current.Resources["PathItemTemplate"] as DataTemplate;
+    pathRowContainerStyle ??= Application.Current.Resources["PathRowContainerStyle"] as Style;
 
     if (host.Children.Count == 0) {
       host.Children.Add(new ListView {
@@ -288,22 +288,11 @@ The `ListView`'s `ItemTemplate` is the keyed `PathItemTemplate` (all `{Binding}`
 `[GeneratedBindableCustomProperty]`). Native `CanReorderItems` drag-reorder, add/remove, and validation borders all work
 once the host is code-created.
 
-### 3. Resolve keyed resources by walking merged dictionaries
+### History: resolving keyed resources
 
-`this["PathItemTemplate"]` returns `null` under AOT (even in the dictionary that defines the key, even after
-`InitializeComponent`). The indexer does not search `MergedDictionaries`. Resolve at call time and cache:
-
-```csharp
-private static T? FindResource<T>(string key) where T : class =>
-  FindIn(Application.Current.Resources, key) as T;
-
-private static object? FindIn(ResourceDictionary dict, string key) {
-  if (dict.TryGetValue(key, out var value)) return value;
-  foreach (var merged in dict.MergedDictionaries)
-    if (FindIn(merged, key) is { } found) return found;
-  return null;
-}
-```
+Before Windows App SDK 2.2, `this["PathItemTemplate"]` returned `null` under AOT, because the indexer did not search
+`MergedDictionaries`, and the app walked the merged dictionaries at call time. That is fixed in 2.2 and the walk is
+gone; see [upstream.md](upstream.md).
 
 ---
 
@@ -321,9 +310,9 @@ private static object? FindIn(ResourceDictionary dict, string key) {
 8. **Code-created `ListView`** → rows realize, and its mere presence even revived the XAML hosts (confirming the
    machinery was trimmed for lack of a static reference). This became the basis of the fix.
 
-Then, making the code host production-ready surfaced three more layers: in-template `Loaded`/ `DataContextChanged` never
-fire (→ attached-property binding trigger); a host built while collapsed stays empty (→ dispatcher build on expand);
-`this[key]` returns null (→ merged-tree resolver).
+Then, making the code host production-ready surfaced more layers: in-template `Loaded`/ `DataContextChanged` never fire
+(→ attached-property binding trigger); a host built while collapsed stays empty (→ dispatcher build on expand);
+`this[key]` returned null before Windows App SDK 2.2 (→ merged-tree resolver, since removed).
 
 ---
 

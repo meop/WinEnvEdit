@@ -2,12 +2,13 @@
 
 ---
 
-## Elevated Script Launch
+## Elevated Launch
 
-Launch a PowerShell script with UAC elevation without a visible terminal window.
+Start the app's own exe with UAC elevation and no visible window (the `--apply-system` relaunch, see
+[DESIGN.md](DESIGN.md)).
 
-**Problem:** `Process.Start` with `Verb = "runas"` and `-WindowStyle Hidden` is a race condition — the shell shows the
-window before PowerShell processes the flag.
+**Problem:** `Process.Start` with `Verb = "runas"` and a hidden window style is a race condition — the shell shows the
+window before the child processes the flag.
 
 **Solution:** Use `ShellExecuteExW` via P/Invoke. Its `uShow` field (`SW_HIDE = 0`) is applied at the shell level before
 any child window is created.
@@ -19,7 +20,7 @@ private struct ShellExecuteInfo {
   public uint Flags;     // SEE_MASK_NOSHOWUI suppresses error dialogs
   public IntPtr Window;
   public IntPtr Verb;    // "runas" — triggers UAC elevation
-  public IntPtr File;    // "powershell.exe"
+  public IntPtr File;    // the app's own exe
   public IntPtr Parameters;
   public IntPtr Directory;
   public int Show;       // SW_HIDE = 0 — the key difference from Process.Start
@@ -36,8 +37,8 @@ After the call: `WaitForSingleObject(info.Process, INFINITE)` → `GetExitCodePr
 **Notes:**
 
 - UAC prompt still appears (unavoidable — that's Windows enforcing elevation)
-- The PowerShell terminal window does not appear
-- Non-elevated path (user-only vars) uses `Process.Start` with `CreateNoWindow = true` — no P/Invoke needed
+- The elevated process shows no window
+- User-only changes need no elevation and are written in-process
 - `SEE_MASK_NOSHOWUI` suppresses the shell's error dialog if `ShellExecuteExW` fails
 
 ---
