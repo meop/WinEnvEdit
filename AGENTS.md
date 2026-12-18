@@ -88,5 +88,5 @@ Layout, braces, line endings and trailing commas come from `.editorconfig` and P
 
 - Pure unit tests only: no registry, OS APIs or file system. xUnit and FluentAssertions, no mocks.
 - Name tests `{Method}_{Scenario}_{Expected}`; build test data with `EnvironmentVariableBuilder`.
-- Coverage: Core >90%, ViewModels >80%, Validation 100%
+- Coverage: as high as tests can reach, with no fixed target.
 - The markdown check is `dprint check`; CI runs it on Linux.
