@@ -67,7 +67,7 @@ process before becoming available on the normal feed.
 - **Fast Saves**: User variables are written directly and instantly with no elevation; only System variables require a
   UAC prompt. The window is briefly blocked while a save (or import/export/refresh) is in progress.
 - **Move Between Panes**: Drag a variable from one pane to the other to move it between User and System scope.
-- **Full History**: Unlimited Undo/Redo until changes are saved or refreshed.
+- **Full History**: Undo/Redo of the last 50 changes.
 - **Modern UI**: Fully responsive design with Mica backdrop and Windows 11 design language.
 
 ## Usage
