@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
@@ -45,6 +46,8 @@ public sealed partial class MainWindow : Window {
     SetWindowSubclass(hwnd, wndProcDelegate, 0, IntPtr.Zero);
 
     SetWindowIcon();
+    ExtendsContentIntoTitleBar = true;
+    SetTitleBar(AppTitleBar);
 
     ApplyFlatTitleBar();
     if (Content is FrameworkElement root) {
@@ -67,8 +70,8 @@ public sealed partial class MainWindow : Window {
     titleBar.InactiveBackgroundColor = background;
     titleBar.ForegroundColor = foreground;
     titleBar.InactiveForegroundColor = foreground;
-    titleBar.ButtonBackgroundColor = background;
-    titleBar.ButtonInactiveBackgroundColor = background;
+    titleBar.ButtonBackgroundColor = Colors.Transparent;
+    titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
     titleBar.ButtonForegroundColor = foreground;
     titleBar.ButtonInactiveForegroundColor = foreground;
     titleBar.ButtonHoverBackgroundColor = hover;
@@ -99,6 +102,7 @@ public sealed partial class MainWindow : Window {
     foreach (var path in possiblePaths) {
       if (!string.IsNullOrEmpty(path) && File.Exists(path)) {
         appWindow.SetIcon(path);
+        AppTitleIcon.Source = new BitmapImage(new Uri(path)) { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = 16 };
         break;
       }
     }

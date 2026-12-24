@@ -10,10 +10,22 @@
   <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
+    <!--  The title bar: the icon only; the window keeps its name for the taskbar.  -->
+    <Grid x:Name="AppTitleBar"
+          Grid.Row="0"
+          Height="32">
+      <Image x:Name="AppTitleIcon"
+             Width="16"
+             Height="16"
+             Margin="12,0,0,0"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Center" />
+    </Grid>
 
-    <Grid Grid.Row="0" Height="48">
+    <Grid Grid.Row="1" Height="48">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
@@ -137,7 +149,7 @@
       </CommandBar>
     </Grid>
 
-    <Grid Grid.Row="1">
+    <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="1*" />
         <ColumnDefinition Width="1*" />
@@ -257,7 +269,7 @@
     </Grid>
 
     <!--  Blocks input while a save is in flight.  -->
-    <Border Grid.Row="0"
+    <Border Grid.Row="1"
             Grid.RowSpan="2"
             Background="{ThemeResource SmokeFillColorDefaultBrush}"
             Visibility="{x:Bind ViewModel.BusyVisibility, Mode=OneWay}" />
