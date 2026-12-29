@@ -1,7 +1,7 @@
 # AGENTS.md
 
 WinEnvEdit is a WinUI 3 Windows environment-variable editor, shipped self-contained Native AOT. Build and test need
-Windows; every project targets `net10.0-windows10.0.26100.0`.
+Windows; every project targets `net11.0-windows10.0.26100.0`.
 
 Read [docs/DESIGN.md](docs/DESIGN.md) before changing save, undo, the dirty snapshot, import/export, the path list, or
 the release and version flow. It links the topic docs: [docs/aot.md](docs/aot.md) (read before touching

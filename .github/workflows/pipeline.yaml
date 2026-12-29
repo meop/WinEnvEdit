@@ -109,14 +109,16 @@ jobs:
     name: Publish
     needs: [version, markdown, validate, test-arm64]
     if: needs.version.outputs.release == 'true'
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
           - platform: x64
             runtime: win-x64
+            runner: windows-latest
           - platform: ARM64
             runtime: win-arm64
+            runner: windows-11-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v7
