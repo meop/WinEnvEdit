@@ -18,6 +18,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>preview</LangVersion>
+    <!-- LibraryImport generates unsafe marshalling code -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- our own Main lets an elevated relaunch apply system vars without the UI -->
@@ -26,10 +27,14 @@
 
   <PropertyGroup>
     <UseWinUI>true</UseWinUI>
+    <!-- publish copies the .pri file WinUI needs to start -->
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- an unpackaged app needs no VCLibs framework packages -->
     <WinUISDKReferences>false</WinUISDKReferences>
+    <!-- the app has no WebView2 to project -->
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- DeploymentManager needs package identity and the app is unpackaged -->
     <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>
   </PropertyGroup>
 
@@ -48,6 +53,7 @@
     <!-- level 2 shows every AOT and trim binding warning at build -->
     <CsWinRTAotOptimizerEnabled Condition="'$(PublishAot)' == 'true'">true</CsWinRTAotOptimizerEnabled>
     <CsWinRTAotWarningLevel Condition="'$(PublishAot)' == 'true'">2</CsWinRTAotWarningLevel>
+    <!-- AOT already compiles to native code -->
     <PublishReadyToRun>false</PublishReadyToRun>
   </PropertyGroup>
 
