@@ -166,10 +166,10 @@ The **shipped self-contained Native AOT** build bundles its own runtime, so its 
 `Dependencies` block at all**. WinEnvEdit 1.0.0/1.0.1 were framework-dependent and declared the two packages above;
 1.1.0 onward is self-contained and drops them.
 
-**Pipeline gotcha:** the `package` job runs `wingetcreate update`, which carries every field from the previous manifest
-forward and only swaps the version + URLs — so the first self-contained release still inherits the old `Dependencies`
-block. Delete it by hand from the winget-pkgs PR the job opens. This is a one-time edit: once a dep-free manifest is
-published, later `1.1.x` bumps carry that forward.
+**Pipeline gotcha:** `wingetcreate update` carries every field from the last merged manifest forward and only swaps the
+version and URLs, so a field changed here does not reach WinGet by itself. `scripts/Submit-WinGet.ps1` sets the license
+link, description and documentation link from `packaging/product.json` again before it submits; any other field, such as
+a `Dependencies` block, is still carried forward and is edited by hand in the winget-pkgs PR.
 
 ---
 

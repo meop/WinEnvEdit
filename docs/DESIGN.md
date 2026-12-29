@@ -133,8 +133,12 @@ placement does itself.
 
 A version without a tag is released by CI: a stable one from `main`, a prerelease only from its `rc-<version>` branch. A
 release builds an MSI and a ZIP for each architecture and signs the checksums. A stable release also opens the WinGet
-update PR and calls the Store and distribution workflows; a prerelease does none of those. The per-channel state, what
-was never exercised and the Store setup are in [packaging/README.md](../packaging/README.md) and
+update PR and calls the Store and distribution workflows; a prerelease does none of those. Each architecture is one job
+that tests, and on a release builds and packages, so a runner is reserved once for both. A failed release or publish job
+can be rerun: the tag, the Chocolatey push and the WinGet PR are each skipped when the first run made them, and the
+Store refuses a second submission while one is pending. "Re-run all jobs" releases again only while the tag on this
+commit has no GitHub release; after that, the failed jobs are rerun. The per-channel state, what was never exercised and
+the Store setup are in [packaging/README.md](../packaging/README.md) and
 [packaging/store/README.md](../packaging/store/README.md); this file does not track them.
 
 ## Limits

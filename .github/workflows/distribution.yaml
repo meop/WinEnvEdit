@@ -86,5 +86,9 @@ jobs:
           if (-not $env:CHOCOLATEY_API_KEY) { throw 'Configure CHOCOLATEY_API_KEY before enabling publishing.' }
           $package = @(Get-ChildItem distribution -Recurse -Filter *.nupkg)
           if ($package.Count -ne 1) { throw 'Expected one Chocolatey package.' }
-          choco push $package[0].FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
-          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey submission failed.' }
+          $output = choco push $package[0].FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY 2>&1
+          $code = $LASTEXITCODE
+          $output
+          # a rerun finds the version its first run pushed
+          if ($code -ne 0 -and ($output -join "`n") -match '\b409\b|already exists') { exit 0 }
+          if ($code -ne 0) { throw 'Chocolatey submission failed.' }

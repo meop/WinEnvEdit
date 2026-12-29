@@ -35,7 +35,7 @@ WinEnvEdit/bin/<Platform>/Release/net11.0-windows10.0.26100.0/win-<Platform>/Win
 
 - `./scripts/Prebuild.ps1` first fails on any unresolved IDE style or analyzer hint (`dotnet format ... --severity
   info`), then formats code and XAML, generates icons from `scripts/App.png`, and syncs `VERSION` into `App.manifest`
-  and `Package.appxmanifest`. Run it before a full build and after changing `VERSION`. The validate job fails if it
+  and `Package.appxmanifest`. Run it before a full build and after changing `VERSION`. The x64 target job fails if it
   leaves uncommitted changes, so commit what it produces before pushing.
 - `./scripts/Publish.ps1 -Platform <Platform> -Runtime <win-arm64|win-x64>` builds the MSI with WiX; CI also fails if it
   leaves changes.

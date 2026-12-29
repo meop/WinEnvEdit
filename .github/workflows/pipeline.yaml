@@ -33,10 +33,22 @@ jobs:
       - name: Check for version tag
         id: check
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(cat VERSION | tr -d '[:space:]')
           echo "Target version: $VERSION"
-          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+          # only a 404 means there is no release; any other failure stops here, so it never releases twice
+          released() {
+            local out
+            if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq .id 2>&1); then return 0; fi
+            [[ $out == *"HTTP 404"* ]] && return 1
+            echo "Could not look up the v$VERSION release: $out" >&2
+            exit 1
+          }
+          # a tag on this commit with no release yet is a release whose first run failed after tagging
+          if git rev-parse "v$VERSION" >/dev/null 2>&1 &&
+            { [[ "$(git rev-parse "v$VERSION^{commit}")" != "$GITHUB_SHA" ]] || released; }; then
             echo "Tag v$VERSION already exists. Skipping release steps."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -67,9 +79,22 @@ jobs:
       - name: Markdown format check
         uses: dprint/check@v2.6
 
-  validate:
-    name: Validate
-    runs-on: windows-latest
+  target:
+    name: Target ${{ matrix.platform }}
+    needs: [version]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            runtime: win-x64
+            runner: windows-latest
+          - platform: ARM64
+            runtime: win-arm64
+            runner: windows-11-arm
+    env:
+      RELEASE: ${{ needs.version.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -77,7 +102,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
+      # one platform is enough: it formats, lints and syncs the version, the same on both
       - name: Run Prebuild script and check
+        if: matrix.platform == 'x64'
         shell: pwsh
         run: |
           ./scripts/Prebuild.ps1
@@ -89,44 +116,9 @@ jobs:
           }
       - name: Run Tests
         run: dotnet test --project WinEnvEdit.Tests/WinEnvEdit.Tests.csproj -c Debug
-          -p:Platform=x64 --verbosity normal
-
-  test-arm64:
-    name: Test ARM64
-    runs-on: windows-11-arm
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '11.0.x'
-      - name: Run Tests
-        run: dotnet test --project WinEnvEdit.Tests/WinEnvEdit.Tests.csproj -c Debug
-          -p:Platform=ARM64 --verbosity normal
-
-  publish:
-    name: Publish
-    needs: [version, markdown, validate, test-arm64]
-    if: needs.version.outputs.release == 'true'
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      matrix:
-        include:
-          - platform: x64
-            runtime: win-x64
-            runner: windows-latest
-          - platform: ARM64
-            runtime: win-arm64
-            runner: windows-11-arm
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '11.0.x'
+          -p:Platform=${{ matrix.platform }} --verbosity normal
       - name: Run Publish script and check
+        if: env.RELEASE == 'true'
         shell: pwsh
         run: |
           ./scripts/Publish.ps1 -Platform ${{ matrix.platform }} -Runtime ${{ matrix.runtime }}
@@ -137,6 +129,7 @@ jobs:
             exit 1
           }
       - name: Stage MSI + portable zip
+        if: env.RELEASE == 'true'
         shell: pwsh
         run: |
           $platform = "${{ matrix.platform }}"
@@ -148,6 +141,7 @@ jobs:
           # The exe needs its sibling files.
           Compress-Archive -Path "$publishDir/*" -DestinationPath "staging/WinEnvEdit-$architecture.zip" -Force
       - name: Upload Artifact
+        if: env.RELEASE == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: WinEnvEdit-${{ matrix.platform }}
@@ -155,7 +149,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, publish]
+    needs: [version, markdown, target]
     if: needs.version.outputs.release == 'true'
     permissions:
       contents: write
@@ -178,8 +172,15 @@ jobs:
           git_tag_gpgsign: true
       - name: Create signed tag
         run: |
-          git tag -s v${{ needs.version.outputs.new_version }} -m "Release v${{ needs.version.outputs.new_version }}"
-          git push origin v${{ needs.version.outputs.new_version }}
+          tag=v${{ needs.version.outputs.new_version }}
+          # a rerun finds the tag its first run pushed, on this commit
+          if at=$(git ls-remote --exit-code origin "refs/tags/$tag^{}"); then
+            [[ "${at%%[[:space:]]*}" == "$GITHUB_SHA" ]] || { echo "$tag is on another commit" >&2; exit 1; }
+            echo "$tag exists"
+            exit 0
+          fi
+          git tag -s "$tag" -m "Release $tag"
+          git push origin "$tag"
       - name: Build Changelog
         id: changelog
         uses: mikepenz/release-changelog-builder-action@v6
@@ -216,17 +217,13 @@ jobs:
     if: needs.version.outputs.release == 'true' && needs.version.outputs.prerelease == 'false'
     runs-on: windows-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
       - name: Submit WinGet update
         shell: pwsh
-        run: |
-          $version = "${{ needs.version.outputs.new_version }}"
-          $baseUrl = "https://github.com/${{ github.repository }}/releases/download/v$version"
-          Invoke-WebRequest -Uri https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe update meop.WinEnvEdit `
-            --version $version `
-            --urls "$baseUrl/WinEnvEdit-x64.msi" "$baseUrl/WinEnvEdit-arm64.msi" `
-            --token ${{ secrets.PAT_REPO }} `
-            --submit
+        env:
+          WINGET_TOKEN: ${{ secrets.PAT_REPO }}
+        run: ./scripts/Submit-WinGet.ps1 -Version ${{ needs.version.outputs.new_version }}
 
   distribution:
     name: Distribution packages
