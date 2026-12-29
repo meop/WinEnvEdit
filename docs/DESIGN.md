@@ -76,6 +76,23 @@ editable environment: the variables in the file become the state, anything absen
 nothing is written until Save. The file is read and written through a typed DTO and a source-generated Tomlyn context,
 which is what keeps it safe under Native AOT.
 
+## The window
+
+The window's place is written to `%LOCALAPPDATA%\WinEnvEdit\window.txt` when it closes or Windows ends the session, not
+as it moves, so a crash or a forced end leaves the one before. It is Windows' own window placement:
+`GetWindowPlacement`'s restored rectangle, in workspace pixels, and whether the window was maximized, so a window closed
+maximized or minimized keeps the place it had before. At start it is set with `SetWindowPlacement` while the window is
+hidden, twice, since the first call can move it to a monitor of another DPI, which rescales it, and the window is
+maximized before it is shown if it was. Windows moves a place on no monitor now back onto one; a place partly off its
+monitor is then moved wholly onto that monitor's work area, shrunk to fit but never below 1280x720, with the frame's
+invisible resize border allowed past it on the sides and bottom so a window at an edge stays where it was. With no place
+kept, the window opens centered on the primary monitor at the largest of 1920x1080, 1600x900 and 1280x720 that fits in
+80% of its work area.
+
+A snapped window comes back at its size from before the snap: the placement keeps that one, and taking the snapped
+rectangle instead needs the window's invisible borders and each monitor's taskbar worked out by hand, which Windows'
+placement does itself.
+
 ## Decisions and the alternatives dropped
 
 - **Self-contained Native AOT.** Chosen so there is no runtime to install, which is also why the WinGet manifest has no

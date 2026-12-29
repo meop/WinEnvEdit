@@ -17,6 +17,7 @@ using Windows.UI;
 
 using WinEnvEdit.Core.Constants;
 using WinEnvEdit.Core.Services;
+using WinEnvEdit.Helpers;
 using WinEnvEdit.Services;
 using WinEnvEdit.ViewModels;
 
@@ -301,6 +302,12 @@ public sealed partial class MainWindow : Window {
 
   private IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, IntPtr uIdSubclass, IntPtr dwRefData) {
     const int WM_GETMINMAXINFO = 0x0024;
+    const int WM_ENDSESSION = 0x0016;
+
+    // Logging off or shutting down ends the app without closing its window.
+    if (msg == WM_ENDSESSION && wParam != IntPtr.Zero) {
+      WindowPlacement.Save(hWnd);
+    }
 
     if (msg == WM_GETMINMAXINFO) {
       var dpi = GetDpiForWindow(hWnd);

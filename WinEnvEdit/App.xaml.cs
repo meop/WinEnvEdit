@@ -7,6 +7,8 @@ using Microsoft.UI.Xaml;
 using Windows.Graphics;
 
 using WinEnvEdit.Core.Constants;
+using WinEnvEdit.Core.Models;
+using WinEnvEdit.Helpers;
 
 using WinRT.Interop;
 
@@ -17,14 +19,29 @@ public partial class App : Application {
 
   protected override void OnLaunched(LaunchActivatedEventArgs args) {
     var window = new MainWindow();
-    SetDefaultWindowSize(window);
+    var hWnd = WindowNative.GetWindowHandle(window);
+    var presenter = window.AppWindow.Presenter as OverlappedPresenter;
+    if (presenter is not null) {
+      presenter.IsResizable = true;
+      presenter.IsMaximizable = true;
+      presenter.IsMinimizable = true;
+    }
+
+    if (!WindowPlacement.Restore(hWnd, out var maximized)) {
+      SetDefaultWindowSize(window);
+    }
+    else if (maximized) {
+      presenter?.Maximize();
+    }
+
+    window.AppWindow.Closing += (_, _) => WindowPlacement.Save(hWnd);
     window.Activate();
   }
 
   private static void SetDefaultWindowSize(Window window) {
     var hWnd = WindowNative.GetWindowHandle(window);
     var windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
-    var displayArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Primary);
+    var displayArea = DisplayArea.Primary;
 
     // Logical (DIPs); AppWindow.Resize and DisplayArea.WorkArea are in physical pixels.
     var resolutions = new (int Width, int Height)[] {
@@ -35,13 +52,9 @@ public partial class App : Application {
 
     var appWindow = AppWindow.GetFromWindowId(windowId);
 
-    if (appWindow.Presenter is OverlappedPresenter presenter) {
-      presenter.IsResizable = true;
-      presenter.IsMaximizable = true;
-      presenter.IsMinimizable = true;
-    }
-
     if (displayArea is not null) {
+      // onto the primary first, so the scale is the primary's: a move to a monitor of another DPI rescales the window
+      appWindow.Move(new PointInt32(displayArea.WorkArea.X, displayArea.WorkArea.Y));
       var dpi = GetDpiForWindow(hWnd);
       var scale = dpi == 0 ? 1.0 : dpi / 96.0;
       var workArea = displayArea.WorkArea;
@@ -53,7 +66,9 @@ public partial class App : Application {
         var physicalWidth = (int)(Width * scale);
         var physicalHeight = (int)(Height * scale);
         if (physicalWidth <= targetWidth && physicalHeight <= targetHeight) {
-          appWindow.Resize(new SizeInt32(physicalWidth, physicalHeight));
+          var work = new ScreenRect(workArea.X, workArea.Y, workArea.X + workArea.Width, workArea.Y + workArea.Height);
+          var r = ScreenRect.Centered(work, physicalWidth, physicalHeight);
+          appWindow.MoveAndResize(new RectInt32(r.Left, r.Top, r.Width, r.Height));
           break;
         }
       }

@@ -69,6 +69,9 @@ process before becoming available on the normal feed.
 - **Move Between Panes**: Drag a variable from one pane to the other to move it between User and System scope.
 - **Full History**: Undo/Redo of the last 50 changes.
 - **Modern UI**: Fully responsive design with Mica backdrop and Windows 11 design language.
+- **Remembers Its Window**: Reopens where it was closed, on the same monitor, maximized or not. The first time, or when
+  that monitor is gone, it opens centered on the primary monitor at the largest of 1920x1080, 1600x900 and 1280x720 that
+  fits in 80% of it.
 
 ## Usage
 
