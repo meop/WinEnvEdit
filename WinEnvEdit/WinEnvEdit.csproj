@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- App identity & target platform -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>WinEnvEdit</AssemblyName>
@@ -15,18 +14,16 @@
     <RuntimeIdentifiers>win-arm64;win-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
-  <!-- Language & compiler -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>preview</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Program.Main, so an elevated relaunch can apply system vars without the UI. -->
+    <!-- our own Main lets an elevated relaunch apply system vars without the UI -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
-  <!-- WinUI / Windows App SDK (mode-independent) -->
   <PropertyGroup>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
@@ -36,19 +33,19 @@
     <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>
   </PropertyGroup>
 
-  <!-- Set both false for the framework-dependent MSI -->
+  <!-- both false for the framework-dependent MSI -->
   <PropertyGroup>
     <SelfContained>true</SelfContained>
     <PublishAot>true</PublishAot>
   </PropertyGroup>
 
-  <!-- A separate group, so the conditions see the values set above -->
+  <!-- its own group so the conditions see the values above -->
   <PropertyGroup>
     <WindowsAppSDKSelfContained>$(SelfContained)</WindowsAppSDKSelfContained>
-    <!-- Self-contained, the bootstrapper looks for an installed runtime and fail-fasts (0xC0000602) -->
+    <!-- when self-contained the bootstrapper would look for an installed runtime and fail fast (0xC0000602) -->
     <WindowsAppSDKBootstrapInitialize Condition="'$(SelfContained)' == 'true'">false</WindowsAppSDKBootstrapInitialize>
     <WindowsAppSDKBootstrapInitialize Condition="'$(SelfContained)' != 'true'">true</WindowsAppSDKBootstrapInitialize>
-    <!-- Level 2 surfaces all AOT/trim binding warnings at build -->
+    <!-- level 2 shows every AOT and trim binding warning at build -->
     <CsWinRTAotOptimizerEnabled Condition="'$(PublishAot)' == 'true'">true</CsWinRTAotOptimizerEnabled>
     <CsWinRTAotWarningLevel Condition="'$(PublishAot)' == 'true'">2</CsWinRTAotWarningLevel>
     <PublishReadyToRun>false</PublishReadyToRun>
@@ -59,8 +56,7 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
-    <!-- Gates _CopyAotSymbols, which runs after AfterTargets="Publish", so a post-publish Delete cannot remove the
-         AOT .pdb. -->
+    <!-- _CopyAotSymbols runs after the publish cleanup so only this keeps the AOT .pdb out -->
     <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
   </PropertyGroup>
 
@@ -94,14 +90,13 @@
     <ProjectReference Include="..\WinEnvEdit.Core\WinEnvEdit.Core.csproj" />
   </ItemGroup>
 
-  <!-- Full trim strips types reached only through XAML (code-hosted DataTemplates, converters, markup
-       extensions), and WinUI offers no per-type alternative. -->
+  <!-- full trim drops types only XAML reaches and WinUI has no per-type way to keep them -->
   <ItemGroup Condition="'$(PublishAot)' == 'true'">
     <TrimmerRootAssembly Include="WinEnvEdit" />
     <TrimmerRootAssembly Include="WinEnvEdit.Core" />
   </ItemGroup>
 
-  <!-- The transitive WPF/WinForms WebView2 assemblies are built against legacy WindowsBase: MSB3277. -->
+  <!-- the WPF and WinForms WebView2 assemblies need legacy WindowsBase and raise MSB3277 -->
   <Target Name="RemoveUnusedWebView2Assemblies" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <Reference Remove="@(Reference)"
@@ -109,10 +104,7 @@
     </ItemGroup>
   </Target>
 
-  <!-- Runtime payload the app does not use; each delete and its risk is in docs/aot.md.
-         *.winmd - activation can fall back to them, so smoke-test every dialog/picker/template after touching this.
-         *.mui   - only en-us, to match the app's English UI; re-add a culture if the app is localized to it.
-         runtimes\ - the natives are flattened to the publish root; no deps.json probes this copy. -->
+  <!-- payload the app never uses and docs/aot.md gives the risk of each delete -->
   <Target Name="TrimPublishOutput" AfterTargets="Publish">
     <ItemGroup>
       <_PublishWinmd Include="$(PublishDir)*.winmd" />

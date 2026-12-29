@@ -1,17 +1,16 @@
 <Project Sdk="WixToolset.Sdk/7.0.1">
   <PropertyGroup>
-    <!-- For non-interactive builds -->
+    <!-- builds run without a prompt -->
     <AcceptEula>wix7</AcceptEula>
-    <!-- Defined before DefineConstants, which uses them -->
-    <!-- MSI ProductVersion must be numeric. -->
+    <!-- MSI ProductVersion takes only numbers -->
     <RawVersion>$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)..\VERSION).Trim())</RawVersion>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(RawVersion), '^\d+\.\d+\.\d+').Value)</Version>
-    <!-- Runtime is passed in, already lowercase. -->
+    <!-- Runtime comes in already lowercase -->
     <SourceDir>..\WinEnvEdit\bin\$(Platform)\$(Configuration)\net11.0-windows10.0.26100.0\$(Runtime)\publish\</SourceDir>
     <DefineConstants>Version=$(Version);SourceDir=$(SourceDir)</DefineConstants>
     <OutputName>WinEnvEdit-$(Platform)</OutputName>
     <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
-    <!-- ICE61 warns on AllowSameVersionUpgrades, which RC-to-final upgrades need: both share a numeric version. -->
+    <!-- ICE61 flags AllowSameVersionUpgrades which an RC to final upgrade needs -->
     <SuppressIces>ICE03;ICE61</SuppressIces>
   </PropertyGroup>
 
