@@ -244,3 +244,4 @@ jobs:
     uses: ./.github/workflows/store.yaml
     with:
       version: ${{ needs.version.outputs.new_version }}
+    secrets: inherit
