@@ -30,7 +30,7 @@
   <PropertyGroup>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <WinUISDKReferences>true</WinUISDKReferences>
+    <WinUISDKReferences>false</WinUISDKReferences>
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>

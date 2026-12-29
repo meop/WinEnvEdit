@@ -80,6 +80,3 @@ One environment caveat, for agents and hardened CI rather than developers: that 
 resulting stderr is captured into the linker command line, failing the build as `MSB3073 ... exited with code 123` as
 though `link.exe` were at fault. Fix it in the shell — clear that variable or put `%ProgramFiles(x86)%\Microsoft Visual
 Studio\Installer` on `PATH` — not in the build scripts.
-
-Two `MSB3774` warnings about `Microsoft.VCLibs` are expected with this component set and are harmless: Store packages
-are assembled from published binaries with `MakeAppx` and a manifest template, not through MSIX tooling.
