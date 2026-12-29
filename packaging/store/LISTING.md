@@ -30,7 +30,7 @@ this order:
 2. `search.png`: Search variable names and values across both system and user scopes.
 3. `add-variable.png`: Add standard or expandable variables with input validation before saving.
 
-All three publisher-provided PNGs are 2538 x 1430 pixels.
+All three publisher-provided PNGs are 1920 x 1080 pixels.
 
 Requirements: PNG, at least 1366 x 768, under 50 MB each, captions up to 200 characters. Microsoft's
 [documentation](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)
