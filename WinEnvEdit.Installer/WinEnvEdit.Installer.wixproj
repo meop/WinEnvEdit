@@ -11,7 +11,7 @@
     <OutputName>WinEnvEdit-$(Platform)</OutputName>
     <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
     <!-- ICE61 flags AllowSameVersionUpgrades which an RC to final upgrade needs -->
-    <SuppressIces>ICE03;ICE61</SuppressIces>
+    <SuppressIces>ICE61</SuppressIces>
   </PropertyGroup>
 
   <ItemGroup>
