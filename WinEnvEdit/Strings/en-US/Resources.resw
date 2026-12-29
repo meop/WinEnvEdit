@@ -67,7 +67,7 @@
   <data name="RedoTooltip" xml:space="preserve"><value>Redo (Ctrl+Y)</value></data>
   <data name="SaveTooltip" xml:space="preserve"><value>Save (Ctrl+S)</value></data>
   <data name="SearchTooltip" xml:space="preserve"><value>Search (Ctrl+F)</value></data>
-  <data name="AboutTooltip" xml:space="preserve"><value>About (F1)</value></data>
+  <data name="AboutTooltip" xml:space="preserve"><value>About</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Search...</value></data>
 
   <!-- Volatile / path tooltips (code-built) -->

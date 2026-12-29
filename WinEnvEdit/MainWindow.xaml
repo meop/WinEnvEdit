@@ -142,9 +142,6 @@
           <AppBarButton.Icon>
             <FontIcon Style="{StaticResource CommandBarIconStyle}" Glyph="{markup:Glyph Name=Help}" />
           </AppBarButton.Icon>
-          <AppBarButton.KeyboardAccelerators>
-            <KeyboardAccelerator Key="F1" />
-          </AppBarButton.KeyboardAccelerators>
         </AppBarButton>
       </CommandBar>
     </Grid>
